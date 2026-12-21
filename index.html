@@ -1,0 +1,389 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Drosophila Eye Color Mutation Banner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fg: #1b2230;
+    --lab-top: #101726;
+    --lab-bot: #1f2e47;
+    --bench: #2a3342;
+    --bench-edge: #5c708e;
+    --grid: rgba(125, 162, 214, 0.14);
+    --gold: #ffd24a;
+    --font-display: "Press Start 2P", ui-monospace, "Courier New", monospace;
+    --font-body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: transparent; overflow: hidden;
+  }
+  .stage {
+    position: relative; width: 100%; height: 100%; min-height: 180px; overflow: hidden;
+    border: 3px solid var(--fg);
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 24px 24px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 24px 24px,
+      linear-gradient(var(--lab-top), var(--lab-bot));
+    cursor: pointer;
+  }
+  .stage::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 34px;
+    background: var(--bench); border-top: 5px solid var(--bench-edge);
+    box-shadow: inset 0 6px 0 rgba(0,0,0,.22);
+  }
+  .herd {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 2;
+  }
+  .mutant-badge {
+    position: absolute; top: 10px; left: 12px; z-index: 3;
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: var(--font-body); font-size: 13px; font-weight: 600;
+    color: #f4f7fb; background: rgba(12, 18, 30, 0.86);
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-radius: 6px; padding: 6px 11px; pointer-events: none;
+    box-shadow: 0 3px 10px rgba(0,0,0,.28);
+  }
+  .swatch {
+    width: 12px; height: 12px; border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,0.75); flex-shrink: 0;
+  }
+  .allele {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; font-style: italic; color: var(--gold);
+  }
+  .replay-btn {
+    position: absolute; bottom: 9px; right: 10px; z-index: 4;
+    font-family: var(--font-display); font-size: 9px; line-height: 1;
+    color: #ffffff; background: rgba(16, 23, 38, 0.9);
+    border: 2px solid #ffffff; padding: 7px 10px; cursor: pointer;
+    box-shadow: 0 3px 0 rgba(0,0,0,.45);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.1s ease;
+  }
+  .replay-btn.visible { opacity: 1; pointer-events: auto; }
+  .replay-btn:hover { background: rgba(43, 97, 86, 0.95); }
+  .replay-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.45); }
+  .replay-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  @media (max-width: 520px) {
+    .mutant-badge { font-size: 11px; padding: 5px 8px; }
+    .stage::after { height: 28px; }
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage" role="img" aria-label="Drosophila eye color mutation banner. Click replay to cycle mutations.">
+  <div class="mutant-badge" id="badge" aria-live="polite">
+    <span class="swatch" id="swatch"></span>
+    <span id="mut-name">Wild-type</span>
+    <span class="allele" id="mut-allele">(+)</span>
+  </div>
+  <button class="replay-btn" id="replay" type="button" aria-label="Replay with next eye color mutation">&#8635; Next mutation</button>
+</div>
+
+<script>
+(function () {
+  var CONFIG = {
+    count: 4,                    // Number of big Drosophila per pass
+    crossTime: [4.2, 5.2],       // Seconds to cross the banner
+    respectReducedMotion: true
+  };
+
+  /* Classic Drosophila melanogaster eye color mutations */
+  var MUTATIONS = [
+    { name: 'Wild-type',      allele: 'w+',    eye: '#cc2929', eyeHi: '#ff6e6e', eyeLo: '#7a0f0f' },
+    { name: 'White',          allele: 'w',     eye: '#f2f5f7', eyeHi: '#ffffff', eyeLo: '#c5cdd4' },
+    { name: 'White-apricot',  allele: 'w^a',   eye: '#f29a52', eyeHi: '#ffd0a1', eyeLo: '#b35c1e' },
+    { name: 'Sepia',          allele: 'se',    eye: '#59331d', eyeHi: '#8a5534', eyeLo: '#2e180b' },
+    { name: 'Brown',          allele: 'bw',    eye: '#7a4a2a', eyeHi: '#ab7048', eyeLo: '#452613' },
+    { name: 'Coffee',         allele: 'cf',    eye: '#40261b', eyeHi: '#6b4535', eyeLo: '#1f110b' },
+    { name: 'Satsuma',        allele: 'sat',   eye: '#e85d22', eyeHi: '#ff9661', eyeLo: '#993208' },
+    { name: 'Eosin',          allele: 'w^e',   eye: '#e37b76', eyeHi: '#ffb3af', eyeLo: '#9c433f' },
+    { name: 'Vermilion',      allele: 'v',     eye: '#e62e1e', eyeHi: '#ff7a6e', eyeLo: '#94140a' },
+    { name: 'Cinnabar',       allele: 'cn',    eye: '#e84118', eyeHi: '#ff8a6b', eyeLo: '#9e2105' },
+    { name: 'Plum',           allele: 'bw^D',  eye: '#7a2e4d', eyeHi: '#ab4e74', eyeLo: '#421527' }
+  ];
+
+  var stage = document.getElementById('stage');
+  var replayBtn = document.getElementById('replay');
+  var swatchEl = document.getElementById('swatch');
+  var mutNameEl = document.getElementById('mut-name');
+  var mutAlleleEl = document.getElementById('mut-allele');
+  var mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var running = false;
+  var lastMutIdx = -1;
+
+  function pickMutation() {
+    var idx;
+    do {
+      idx = Math.floor(Math.random() * MUTATIONS.length);
+    } while (idx === lastMutIdx && MUTATIONS.length > 1);
+    lastMutIdx = idx;
+    return MUTATIONS[idx];
+  }
+
+  function updateBadge(mut) {
+    swatchEl.style.background = 'radial-gradient(circle at 35% 35%, ' + mut.eyeHi + ', ' + mut.eye + ' 55%, ' + mut.eyeLo + ')';
+    mutNameEl.textContent = mut.name;
+    mutAlleleEl.textContent = '(' + mut.allele + ')';
+  }
+
+  /* High-detail 32-bit style illustrated Drosophila facing right */
+  function drawDrosophila(g, x, y, s, wingPhase, mut) {
+    g.save();
+    g.translate(x, y);
+    g.scale(s, s);
+
+    // Subtle wing flap angles
+    var flap1 = Math.sin(wingPhase) * 0.24;
+    var flap2 = Math.sin(wingPhase + 0.5) * 0.16;
+
+    // Far legs (6 jointed limbs)
+    g.strokeStyle = '#472c12';
+    g.lineWidth = 2.2;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    // Rear leg
+    g.beginPath(); g.moveTo(-6, 8); g.lineTo(-18, 17); g.lineTo(-30, 22); g.stroke();
+    // Mid leg
+    g.beginPath(); g.moveTo(4, 9); g.lineTo(2, 20); g.lineTo(-6, 26); g.stroke();
+    // Fore leg
+    g.beginPath(); g.moveTo(15, 7); g.lineTo(24, 15); g.lineTo(31, 18); g.stroke();
+
+    // Far wing (translucent iridescent)
+    g.save();
+    g.translate(4, -6);
+    g.rotate(-0.42 + flap2);
+    var wg1 = g.createLinearGradient(-46, -12, 4, 4);
+    wg1.addColorStop(0, 'rgba(205, 232, 255, 0.28)');
+    wg1.addColorStop(0.6, 'rgba(235, 245, 255, 0.45)');
+    wg1.addColorStop(1, 'rgba(180, 215, 245, 0.55)');
+    g.fillStyle = wg1;
+    g.strokeStyle = 'rgba(155, 195, 230, 0.65)';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.ellipse(-25, -5, 27, 9.5, 0.08, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.restore();
+
+    // Abdomen (segmented tan-amber with classic dark dorsal stripes)
+    var abGrad = g.createLinearGradient(-34, -8, -4, 16);
+    abGrad.addColorStop(0, '#e3b25d');
+    abGrad.addColorStop(0.55, '#c78c34');
+    abGrad.addColorStop(1, '#7a4e16');
+    g.fillStyle = abGrad;
+    g.strokeStyle = '#3b240b';
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.ellipse(-18, 4, 19, 10.5, -0.1, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+
+    // Dark abdominal stripes clipped to abdomen
+    g.save();
+    g.beginPath();
+    g.ellipse(-18, 4, 18.2, 9.7, -0.1, 0, Math.PI * 2);
+    g.clip();
+    g.fillStyle = '#24170a';
+    g.fillRect(-38, -8, 13, 24);
+    g.fillRect(-23, -8, 4.2, 16);
+    g.fillRect(-16, -8, 3.6, 15);
+    g.fillRect(-9, -8, 2.8, 14);
+    g.restore();
+
+    // Thorax (rounded golden-tan)
+    var thGrad = g.createRadialGradient(8, -4, 2, 7, 1, 15);
+    thGrad.addColorStop(0, '#f0c472');
+    thGrad.addColorStop(0.65, '#c98e38');
+    thGrad.addColorStop(1, '#734814');
+    g.fillStyle = thGrad;
+    g.strokeStyle = '#3b240b';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.ellipse(7, 1, 14, 11, -0.05, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+
+    // Tiny thorax bristles (macrochaetae)
+    g.strokeStyle = '#2b1808';
+    g.lineWidth = 1.1;
+    g.beginPath();
+    g.moveTo(3, -8); g.lineTo(-2, -13);
+    g.moveTo(9, -9); g.lineTo(5, -14);
+    g.moveTo(14, -7); g.lineTo(12, -12);
+    g.stroke();
+
+    // Near legs
+    g.strokeStyle = '#3a220c';
+    g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(-2, 10); g.lineTo(-14, 20); g.lineTo(-25, 25); g.stroke();
+    g.beginPath(); g.moveTo(7, 10); g.lineTo(6, 22); g.lineTo(-1, 28); g.stroke();
+    g.beginPath(); g.moveTo(16, 8); g.lineTo(25, 17); g.lineTo(32, 21); g.stroke();
+
+    // Head
+    var hdGrad = g.createRadialGradient(24, -3, 1, 24, 0, 9.5);
+    hdGrad.addColorStop(0, '#ebbc6c');
+    hdGrad.addColorStop(1, '#8c5a1e');
+    g.fillStyle = hdGrad;
+    g.strokeStyle = '#3b240b';
+    g.lineWidth = 1.3;
+    g.beginPath();
+    g.ellipse(24, 0, 8.5, 9, 0.1, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+
+    // Proboscis
+    g.strokeStyle = '#3b240b';
+    g.fillStyle = '#8c5a1e';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(27, 7); g.lineTo(31, 13); g.lineTo(26, 12); g.closePath();
+    g.fill(); g.stroke();
+
+    // Antennae (aristate)
+    g.strokeStyle = '#2b1808';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(31, -3); g.lineTo(37, -6);
+    g.moveTo(32, -1); g.lineTo(38, -2);
+    g.stroke();
+
+    // Compound eye (with the active eye color mutation!)
+    var eyeGrad = g.createRadialGradient(23.5, -3.5, 1, 25, -1, 7.5);
+    eyeGrad.addColorStop(0, mut.eyeHi);
+    eyeGrad.addColorStop(0.55, mut.eye);
+    eyeGrad.addColorStop(1, mut.eyeLo);
+    g.fillStyle = eyeGrad;
+    g.strokeStyle = '#1f1108';
+    g.lineWidth = 1.3;
+    g.beginPath();
+    g.ellipse(25.5, -1.2, 6.2, 7.2, 0.15, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+
+    // Glossy compound eye highlight
+    g.fillStyle = 'rgba(255, 255, 255, 0.55)';
+    g.beginPath();
+    g.ellipse(23.8, -4.2, 2.0, 1.3, -0.4, 0, Math.PI * 2);
+    g.fill();
+
+    // Near wing (in front, with simple wing veins)
+    g.save();
+    g.translate(4, -5);
+    g.rotate(-0.22 + flap1);
+    var wg2 = g.createLinearGradient(-48, -10, 4, 4);
+    wg2.addColorStop(0, 'rgba(215, 238, 255, 0.36)');
+    wg2.addColorStop(0.55, 'rgba(240, 248, 255, 0.56)');
+    wg2.addColorStop(1, 'rgba(185, 220, 250, 0.65)');
+    g.fillStyle = wg2;
+    g.strokeStyle = 'rgba(160, 200, 235, 0.78)';
+    g.lineWidth = 1.3;
+    g.beginPath();
+    g.ellipse(-25, -4, 28, 10, 0.04, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    // Subtle wing veins
+    g.strokeStyle = 'rgba(120, 155, 190, 0.45)';
+    g.lineWidth = 0.9;
+    g.beginPath();
+    g.moveTo(-2, -3); g.quadraticCurveTo(-22, -9, -49, -6);
+    g.moveTo(-2, -2); g.quadraticCurveTo(-24, -2, -50, -1);
+    g.moveTo(-2, -1); g.quadraticCurveTo(-22, 4, -44, 3);
+    g.stroke();
+    g.restore();
+
+    g.restore();
+  }
+
+  function run() {
+    if (running) return;
+    running = true;
+    replayBtn.classList.remove('visible');
+
+    var mut = pickMutation();
+    updateBadge(mut);
+
+    var still = mq.matches && CONFIG.respectReducedMotion;
+    var cv = document.createElement('canvas');
+    cv.className = 'herd';
+    cv.setAttribute('aria-hidden', 'true');
+    stage.appendChild(cv);
+
+    var dpr = window.devicePixelRatio || 1;
+    var W = stage.clientWidth, H = stage.clientHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    var g = cv.getContext('2d');
+
+    var scale = W < 520 ? 0.9 : 1.18;
+    var flies = [];
+    var n = CONFIG.count;
+    for (var i = 0; i < n; i++) {
+      var T = CONFIG.crossTime[0] + Math.random() * (CONFIG.crossTime[1] - CONFIG.crossTime[0]);
+      flies.push({
+        scale: scale * (0.92 + Math.random() * 0.16),
+        speed: (W + 160) / T,
+        delay: i * (0.55 + Math.random() * 0.35),
+        yBase: 58 + (i / Math.max(1, n - 1)) * (H - 115) + (Math.random() - 0.5) * 14,
+        phase: Math.random() * Math.PI * 2,
+        bobAmp: 7 + Math.random() * 6,
+        sx: (i + 0.5) / n * W
+      });
+    }
+
+    var t0 = performance.now();
+    function frame(now) {
+      var t = (now - t0) / 1000;
+      g.clearRect(0, 0, cv.width, cv.height);
+      g.save();
+      g.scale(dpr, dpr);
+      var alive = false;
+
+      if (still) {
+        g.globalAlpha = t < 0.4 ? t / 0.4 : (t > 2.6 ? Math.max(0, 1 - (t - 2.6) / 0.5) : 1);
+        flies.forEach(function (f) {
+          drawDrosophila(g, f.sx, f.yBase, f.scale, 0.2, mut);
+        });
+        g.globalAlpha = 1;
+        alive = t < 3.1;
+      } else {
+        flies.forEach(function (f) {
+          var lt = t - f.delay;
+          if (lt < 0) { alive = true; return; }
+          var x = -90 + lt * f.speed;
+          if (x < W + 90) alive = true; else return;
+          var y = f.yBase + Math.sin(lt * 4.2 + f.phase) * f.bobAmp;
+          drawDrosophila(g, x, y, f.scale, lt * 26 + f.phase, mut);
+        });
+      }
+
+      g.restore();
+
+      if (alive) {
+        requestAnimationFrame(frame);
+      } else {
+        cv.remove();
+        running = false;
+        replayBtn.classList.add('visible');
+      }
+    }
+    requestAnimationFrame(function (now) { t0 = now; frame(now); });
+  }
+
+  replayBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    run();
+  });
+  stage.addEventListener('click', run);
+  window.addEventListener('load', function () { setTimeout(run, 350); });
+})();
+</script>
+</body>
+</html>
