@@ -3,86 +3,118 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Histone Acetylation &amp; Deacetylation (HAT &amp; HDAC)</title>
+<title>BIO 200 — Histone Acetylation &amp; Deacetylation (Accessible Banner + Check)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
   :root {
-    --bg-top: #0e1733;
-    --bg-mid: #1c204a;
-    --bg-bot: #352559;
-    --frame: #111827;
-    --gold: #ffd24a;
-    --dna: #38bdf8;
-    --dna-neg: #7dd3fc;
-    --histone: #c084fc;
-    --histone-dark: #7e22ce;
-    --lysine-pos: #fb7185;
-    --acetyl: #fbbf24;
-    --hat: #2dd4bf;
-    --hdac: #f43f5e;
+    /* Accessible Okabe-Ito & high-contrast palette */
+    --bg: #f6f8fb;
+    --surface: #ffffff;
+    --surface-2: #eef3f8;
+    --ink: #0f172a;
+    --muted: #334155;
+    --line: #cbd5e1;
+
+    --stage-bg-1: #0b1626;
+    --stage-bg-2: #13253d;
+    --stage-grid: rgba(148, 163, 184, 0.14);
+    --frame: #0f172a;
+
+    --dna: #0072b2;        /* Okabe-Ito blue */
+    --dna-hi: #56b4e9;     /* Okabe-Ito sky blue */
+    --histone: #64748b;    /* Slate neutral */
+    --histone-hi: #94a3b8;
+    --histone-dark: #334155;
+    --plus: #d55e00;       /* Okabe-Ito vermilion */
+    --acetyl: #e69f00;     /* Okabe-Ito orange-gold */
+    --hat: #009e73;        /* Okabe-Ito bluish green */
+    --hdac: #cc79a7;       /* Okabe-Ito reddish purple */
+    --ok: #0072b2;
+    --bad: #b91c1c;
+
     --font-display: "Press Start 2P", ui-monospace, "Courier New", monospace;
-    --font-body: "Inter", system-ui, -apple-system, sans-serif;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   }
+
   * { box-sizing: border-box; }
   html, body {
-    margin: 0; padding: 0; width: 100%; height: 100%;
-    background: transparent;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    background: var(--bg);
     font-family: var(--font-body);
-    color: #f8fafc;
+    color: var(--ink);
   }
+
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Animation Banner Shell (First style with accessible slate-navy grid) */
   .banner-shell {
     width: 100%;
     border: 3px solid var(--frame);
     border-radius: 12px;
     overflow: hidden;
-    background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 58%, var(--bg-bot) 100%);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    background: linear-gradient(180deg, var(--stage-bg-1) 0%, var(--stage-bg-2) 100%);
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
     position: relative;
   }
+
   .stage-wrap {
     position: relative;
     width: 100%;
-    height: 310px;
+    height: 315px;
     background:
-      radial-gradient(rgba(247,244,198,0.55) 1px, transparent 1.5px) 0 0 / 97px 71px,
-      radial-gradient(rgba(125,211,252,0.28) 1px, transparent 1.5px) 44px 32px / 131px 89px,
-      linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 58%, var(--bg-bot) 100%);
+      linear-gradient(var(--stage-grid) 1px, transparent 1px) 0 0 / 28px 28px,
+      linear-gradient(90deg, var(--stage-grid) 1px, transparent 1px) 0 0 / 28px 28px,
+      linear-gradient(180deg, var(--stage-bg-1) 0%, var(--stage-bg-2) 100%);
     overflow: hidden;
   }
+
   .stage-wrap::after {
     content: "";
     position: absolute;
     left: 0; right: 0; bottom: 0; height: 10px;
-    background: repeating-linear-gradient(90deg, rgba(255,255,255,0.06) 0 12px, transparent 12px 24px),
-                linear-gradient(180deg, rgba(17,24,39,0.2), rgba(10,14,26,0.75));
+    background:
+      repeating-linear-gradient(90deg, rgba(148,163,184,0.12) 0 12px, transparent 12px 24px),
+      linear-gradient(180deg, rgba(11,22,38,0.2), rgba(11,22,38,0.85));
     pointer-events: none;
   }
-  canvas {
+
+  canvas#scene {
     display: block;
     width: 100%;
     height: 100%;
   }
+
   .phase-badge {
     font-family: var(--font-display);
     font-size: 9px;
     line-height: 1.55;
-    color: #fff3b8;
-    background: linear-gradient(180deg, rgba(20, 18, 44, 0.94), rgba(10, 12, 24, 0.94));
-    border: 2px solid var(--gold);
+    color: #f8fafc;
+    background: rgba(11, 22, 38, 0.94);
+    border: 2px solid var(--acetyl);
     border-radius: 6px;
-    box-shadow: 0 0 14px rgba(255, 210, 74, 0.3), 0 3px 0 rgba(0, 0, 0, 0.55);
+    box-shadow: 0 0 14px rgba(230, 159, 0, 0.25), 0 3px 0 rgba(0, 0, 0, 0.55);
   }
+
   .pixel-btn {
     font-family: var(--font-display);
     font-size: 8px;
     line-height: 1;
     padding: 8px 10px;
     border-radius: 6px;
-    border: 2px solid rgba(255,255,255,0.22);
-    background: rgba(15, 23, 42, 0.85);
+    border: 2px solid rgba(226,232,240,0.3);
+    background: rgba(15, 23, 42, 0.9);
     color: #f8fafc;
     cursor: pointer;
     box-shadow: 0 3px 0 rgba(0,0,0,0.45);
@@ -91,66 +123,211 @@
   }
   .pixel-btn:hover {
     background: rgba(30, 41, 59, 0.98);
-    border-color: rgba(255, 210, 74, 0.7);
+    border-color: var(--acetyl);
   }
   .pixel-btn:active {
     transform: translateY(2px);
     box-shadow: 0 1px 0 rgba(0,0,0,0.45);
   }
   .pixel-btn.active {
-    background: #1b6b45;
-    border-color: #6ee7b7;
+    background: var(--dna);
+    border-color: var(--dna-hi);
     color: #ffffff;
   }
   .pixel-btn:focus-visible {
-    outline: 3px solid var(--gold);
+    outline: 3px solid var(--acetyl);
     outline-offset: 2px;
   }
+
   .stage-pill {
     font-family: var(--font-display);
     font-size: 7px;
-    padding: 5px 7px;
+    padding: 5px 8px;
     border-radius: 5px;
-    border: 1.5px solid rgba(255,255,255,0.18);
-    background: rgba(15, 23, 42, 0.7);
-    color: #cbd5e1;
+    border: 1.5px solid rgba(226,232,240,0.25);
+    background: rgba(15, 23, 42, 0.8);
+    color: #e2e8f0;
     cursor: pointer;
     transition: all 0.15s ease;
   }
   .stage-pill:hover {
-    border-color: var(--gold);
+    border-color: var(--acetyl);
     color: #fff;
   }
   .stage-pill.current {
-    background: rgba(255, 210, 74, 0.18);
-    border-color: var(--gold);
-    color: var(--gold);
+    background: rgba(230, 159, 0, 0.22);
+    border-color: var(--acetyl);
+    color: #fde68a;
   }
+  .stage-pill:focus-visible {
+    outline: 3px solid var(--acetyl);
+    outline-offset: 2px;
+  }
+
   .legend-dot {
     width: 10px;
     height: 10px;
     border-radius: 3px;
     display: inline-block;
-    border: 1px solid rgba(255,255,255,0.45);
+    border: 1px solid rgba(255,255,255,0.65);
     flex-shrink: 0;
   }
+
+  /* Accessible Light Quiz Card (Second style) */
+  .quiz-card {
+    background: var(--surface);
+    border: 2px solid var(--frame);
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+    color: var(--ink);
+  }
+
+  .quiz-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .quiz-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .quiz-meta {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 4px 10px;
+  }
+
+  .q-prompt {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.45;
+    margin: 0 0 12px;
+    color: var(--ink);
+  }
+
+  .options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .quiz-btn {
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1.5px solid #475569;
+    border-radius: 8px;
+    padding: 8px 12px;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.08s ease;
+  }
+  .quiz-btn:hover:not(:disabled) { background: #e2e8f0; }
+  .quiz-btn:active:not(:disabled) { transform: translateY(1px); }
+  .quiz-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .quiz-btn:focus-visible { outline: 3px solid var(--dna); outline-offset: 2px; }
+
+  .opt-btn {
+    text-align: left;
+    padding: 10px 12px;
+    line-height: 1.38;
+    background: var(--surface);
+    border: 1.5px solid #64748b;
+    border-radius: 8px;
+    color: var(--ink);
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .opt-btn:hover { background: #f1f5f9; border-color: var(--dna); }
+  .opt-btn:focus-visible { outline: 3px solid var(--dna); outline-offset: 2px; }
+  .opt-btn.correct {
+    background: #e0f2fe;
+    border-color: var(--dna);
+    color: #0c4a6e;
+    font-weight: 700;
+  }
+  .opt-btn.incorrect {
+    background: #fef2f2;
+    border-color: var(--bad);
+    color: #7f1d1d;
+    font-weight: 600;
+  }
+
+  .feedback {
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    line-height: 1.45;
+    border-left: 4px solid var(--dna);
+    background: var(--surface-2);
+    color: var(--ink);
+    margin-bottom: 12px;
+  }
+  .feedback[hidden] { display: none; }
+  .feedback.is-wrong { border-left-color: var(--bad); background: #fef2f2; }
+
+  .quiz-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .progress-dots {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .pdot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 1.5px solid #475569;
+    background: var(--surface);
+  }
+  .pdot.done-ok { background: var(--dna); border-color: var(--dna); }
+  .pdot.done-bad { background: var(--bad); border-color: var(--bad); }
+  .pdot.current { box-shadow: 0 0 0 2px var(--acetyl); }
+
   @media (max-width: 640px) {
-    .stage-wrap { height: 280px; }
+    .stage-wrap { height: 285px; }
     .phase-badge { font-size: 8px; padding: 6px 8px; }
     .pixel-btn { font-size: 7.5px; padding: 7px 8px; }
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pixel-btn, .stage-pill, .quiz-btn, .opt-btn { transition: none; }
+  }
 </style>
 </head>
-<body class="p-2 sm:p-3">
-  <div class="banner-shell" role="region" aria-label="Interactive Histone Acetylation and Deacetylation Animation">
-    <!-- Stage -->
+<body>
+<div class="wrap">
+  <!-- 1. Retro 16-bit/32-bit Animation Banner (Accessible Okabe-Ito Palette) -->
+  <section class="banner-shell" role="region" aria-label="Interactive Histone Acetylation and Deacetylation Animation">
     <div class="stage-wrap" id="stageWrap">
       <!-- Top Phase Status Badge -->
       <div class="absolute top-2.5 left-1/2 -translate-x-1/2 z-10 w-[calc(100%-20px)] max-w-2xl flex justify-center pointer-events-none">
         <div id="phaseBadge" class="phase-badge px-3 py-2 text-center" aria-live="polite">
           <div id="phaseTitle">1. TIGHTLY WRAPPED (HETEROCHROMATIN)</div>
-          <div id="phaseDesc" class="font-sans text-[11px] sm:text-xs font-normal text-sky-100/90 mt-1 leading-snug">
-            Positively charged Lysine (+) tails electrostatically attract negatively charged DNA (−).
+          <div id="phaseDesc" class="font-sans text-[11px] sm:text-xs font-normal text-slate-100/95 mt-1 leading-snug">
+            Positively charged Lysine (K⁺) tails electrostatically attract negatively charged DNA (−).
           </div>
         </div>
       </div>
@@ -160,12 +337,12 @@
     </div>
 
     <!-- Bottom Controls & Stage Selector -->
-    <div class="bg-slate-950/95 border-t-2 border-slate-800 px-3 py-2.5 flex flex-col gap-2">
+    <div class="bg-[#0b1626] border-t-2 border-slate-700 px-3 py-2.5 flex flex-col gap-2">
       <!-- Stage jump pills -->
       <div class="flex flex-wrap items-center justify-center gap-1.5" id="stagePills" role="tablist" aria-label="Animation phases"></div>
 
       <!-- Control buttons + Legend -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/80">
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800">
         <div class="flex flex-wrap items-center gap-1.5">
           <button id="playPauseBtn" class="pixel-btn active" type="button" aria-label="Pause or play animation">❚❚ PAUSE</button>
           <button id="replayBtn" class="pixel-btn" type="button" aria-label="Replay from beginning">↺ REPLAY</button>
@@ -173,18 +350,38 @@
           <button id="speedBtn" class="pixel-btn" type="button" aria-label="Toggle animation speed">⚡ NORMAL</button>
         </div>
 
-        <!-- Inline Compact Legend -->
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-200/95">
-          <span class="inline-flex items-center gap-1"><span class="legend-dot" style="background:#c084fc"></span>Histone</span>
-          <span class="inline-flex items-center gap-1"><span class="legend-dot" style="background:#38bdf8"></span>DNA (−)</span>
-          <span class="inline-flex items-center gap-1"><span class="legend-dot" style="background:#fb7185"></span>Lysine (+)</span>
-          <span class="inline-flex items-center gap-1"><span class="legend-dot" style="background:#fbbf24"></span>Acetyl (Ac)</span>
-          <span class="inline-flex items-center gap-1"><span class="legend-dot" style="background:#2dd4bf"></span>HAT</span>
-          <span class="inline-flex items-center gap-1"><span class="legend-dot" style="background:#f43f5e"></span>HDAC</span>
+        <!-- Inline Compact Okabe-Ito Legend -->
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-slate-100" aria-label="Color legend">
+          <span class="inline-flex items-center gap-1"><span class="legend-dot" style="background:#94a3b8"></span>Histone</span>
+          <span class="inline-flex items-center gap-1"><span class="legend-dot" style="background:#56b4e9"></span>DNA (−)</span>
+          <span class="inline-flex items-center gap-1"><span class="legend-dot" style="background:#d55e00"></span>Lysine (K⁺)</span>
+          <span class="inline-flex items-center gap-1"><span class="legend-dot" style="background:#e69f00"></span>Acetyl (Ac)</span>
+          <span class="inline-flex items-center gap-1"><span class="legend-dot" style="background:#009e73"></span>HAT</span>
+          <span class="inline-flex items-center gap-1"><span class="legend-dot" style="background:#cc79a7"></span>HDAC</span>
         </div>
       </div>
     </div>
-  </div>
+  </section>
+
+  <!-- 2. Accessible Light BIO 200 Concept Check Quiz Card -->
+  <section class="quiz-card" aria-label="BIO 200 concept check">
+    <div class="quiz-head">
+      <h2 class="quiz-title">Concept Check: Histone Acetylation &amp; Chromatin Remodeling</h2>
+      <span class="quiz-meta" id="scoreMeta">Score: 0 / 4</span>
+    </div>
+    <p class="q-prompt" id="qPrompt"></p>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback" hidden></div>
+    <div class="quiz-actions">
+      <div class="progress-dots" id="progressDots" aria-hidden="true"></div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="quiz-btn" id="prevQ">Previous</button>
+        <button type="button" class="quiz-btn" id="nextQ">Next Question</button>
+        <button type="button" class="quiz-btn" id="resetQ">Reset Check</button>
+      </div>
+    </div>
+  </section>
+</div>
 
 <script>
 (function () {
@@ -199,12 +396,14 @@
   var speedBtn = document.getElementById('speedBtn');
   var stagePillsEl = document.getElementById('stagePills');
 
+  var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   // Phase definitions (total duration per loop = 24 seconds at 1x)
   var PHASES = [
     {
       short: '1. Wrapped',
       title: '1. TIGHTLY WRAPPED (HETEROCHROMATIN)',
-      desc: 'Positively charged Lysine (+) tails electrostatically attract negatively charged DNA (−).',
+      desc: 'Positively charged Lysine (K⁺) tails electrostatically attract negatively charged DNA (−).',
       dur: 4.0
     },
     {
@@ -255,22 +454,36 @@
     b.textContent = ph.short;
     b.setAttribute('role', 'tab');
     b.addEventListener('click', function () {
-      elapsed = phaseStarts[idx] + 0.05;
-      updateUI(idx);
-      burstSpawned = { add: false, rem: false };
+      jumpToPhase(idx, false);
     });
     stagePillsEl.appendChild(b);
     pills.push(b);
   });
 
-  var playing = true;
+  var playing = !reducedMotion;
   var speed = 1.0;
   var elapsed = 0;
   var currentPhase = -1;
   var lastTime = performance.now();
-  var W = 800, H = 310, dpr = 1;
+  var W = 800, H = 315, dpr = 1;
   var particles = [];
   var burstSpawned = { add: false, rem: false };
+
+  function syncPlayButton() {
+    playPauseBtn.textContent = playing ? '❚❚ PAUSE' : '▶ PLAY';
+    playPauseBtn.classList.toggle('active', playing);
+  }
+  syncPlayButton();
+
+  function jumpToPhase(idx, pauseAfter) {
+    elapsed = phaseStarts[idx] + (idx === 2 || idx === 4 ? 1.4 : 0.25);
+    burstSpawned = { add: false, rem: false };
+    if (pauseAfter) {
+      playing = false;
+      syncPlayButton();
+    }
+    updateUI(idx);
+  }
 
   function resize() {
     dpr = window.devicePixelRatio || 1;
@@ -291,6 +504,7 @@
   }
 
   function spawnSparkles(x, y, color, count) {
+    if (reducedMotion) return;
     for (var i = 0; i < count; i++) {
       var ang = Math.random() * Math.PI * 2;
       var spd = 25 + Math.random() * 55;
@@ -327,19 +541,18 @@
     });
   }
 
-  // Drawing helpers with crisp 16-bit/32-bit retro sheen
+  // 16-bit/32-bit retro drawing helpers
   function drawPixelCircle(x, y, r, fill, border, highlight) {
     ctx.save();
     ctx.fillStyle = fill;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
-    // 32-bit rim highlight
     if (highlight) {
       var grad = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
-      grad.addColorStop(0, 'rgba(255,255,255,0.45)');
-      grad.addColorStop(0.55, 'rgba(255,255,255,0.08)');
-      grad.addColorStop(1, 'rgba(0,0,0,0.28)');
+      grad.addColorStop(0, 'rgba(255,255,255,0.42)');
+      grad.addColorStop(0.55, 'rgba(255,255,255,0.06)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.32)');
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -360,7 +573,7 @@
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.lineWidth = 2;
-    ctx.strokeStyle = '#0f172a';
+    ctx.strokeStyle = '#0b1626';
     ctx.stroke();
     ctx.fillStyle = textColor;
     ctx.font = 'bold ' + Math.round(r * 1.05) + 'px Inter, sans-serif';
@@ -370,35 +583,33 @@
     ctx.restore();
   }
 
-  function drawEnzyme(x, y, label, fill, dark, alpha) {
+  function drawEnzyme(x, y, label, fill, dark, textColor, alpha) {
     if (alpha <= 0.02) return;
     ctx.save();
     ctx.globalAlpha = clamp01(alpha);
     ctx.shadowColor = fill;
     ctx.shadowBlur = 14;
-    // Rounded retro blob body
     ctx.fillStyle = fill;
     ctx.beginPath();
-    ctx.roundRect(x - 32, y - 20, 64, 40, 14);
+    ctx.roundRect(x - 34, y - 20, 68, 40, 14);
     ctx.fill();
     ctx.shadowBlur = 0;
 
     // Top bevel sheen
     var sg = ctx.createLinearGradient(x, y - 20, x, y + 20);
-    sg.addColorStop(0, 'rgba(255,255,255,0.35)');
+    sg.addColorStop(0, 'rgba(255,255,255,0.36)');
     sg.addColorStop(0.5, 'rgba(255,255,255,0)');
-    sg.addColorStop(1, 'rgba(0,0,0,0.28)');
+    sg.addColorStop(1, 'rgba(0,0,0,0.26)');
     ctx.fillStyle = sg;
     ctx.beginPath();
-    ctx.roundRect(x - 32, y - 20, 64, 40, 14);
+    ctx.roundRect(x - 34, y - 20, 68, 40, 14);
     ctx.fill();
 
     ctx.lineWidth = 2.5;
     ctx.strokeStyle = dark;
     ctx.stroke();
 
-    // Label
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = textColor;
     ctx.font = '9px "Press Start 2P", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -407,29 +618,27 @@
   }
 
   function drawHistoneCore(cx, cy, r) {
-    // Drop shadow
     ctx.save();
-    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ctx.beginPath();
     ctx.ellipse(cx, cy + r + 16, r * 1.15, 9, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // Octamer subunits (back ring)
+    // Accessible Slate Octamer subunits
     var offsets = [
-      [-r * 0.44, -r * 0.28, '#9333ea'],
-      [ r * 0.44, -r * 0.28, '#a855f7'],
-      [-r * 0.44,  r * 0.28, '#7e22ce'],
-      [ r * 0.44,  r * 0.28, '#9333ea']
+      [-r * 0.44, -r * 0.28, '#475569'],
+      [ r * 0.44, -r * 0.28, '#64748b'],
+      [-r * 0.44,  r * 0.28, '#334155'],
+      [ r * 0.44,  r * 0.28, '#475569']
     ];
     offsets.forEach(function (o) {
-      drawPixelCircle(cx + o[0], cy + o[1], r * 0.56, o[2], '#3b0764', true);
+      drawPixelCircle(cx + o[0], cy + o[1], r * 0.56, o[2], '#0f172a', true);
     });
-    // Center core cap
-    drawPixelCircle(cx, cy, r * 0.62, '#c084fc', '#3b0764', true);
+    drawPixelCircle(cx, cy, r * 0.62, '#94a3b8', '#0f172a', true);
 
     ctx.save();
-    ctx.fillStyle = '#2e1065';
+    ctx.fillStyle = '#0f172a';
     ctx.font = '8px "Press Start 2P", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -440,14 +649,12 @@
   }
 
   function drawDNA(cx, cy, r, looseness, timeSec) {
-    // looseness: 0 = tightly wrapped, 1 = loosened open loop
     var span = Math.min(W * 0.44, 290);
     var ampY = lerp(r + 6, r + 42, looseness);
     var pts = 90;
     var leftX = cx - span;
     var rightX = cx + span;
 
-    // Draw back strand shadow
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -455,16 +662,15 @@
     function samplePoint(u) {
       var x = lerp(leftX, rightX, u);
       var distFromCenter = (x - cx) / (r * 1.45);
-      // Smooth bell wrap around histone core
       var wrap = Math.exp(-(distFromCenter * distFromCenter));
-      var baseWave = Math.sin(u * Math.PI * 6 + timeSec * 1.6) * (looseness * 6 + 3);
+      var baseWave = reducedMotion ? 0 : Math.sin(u * Math.PI * 6 + timeSec * 1.6) * (looseness * 6 + 3);
       var coilY = -Math.cos(distFromCenter * Math.PI * 1.2) * ampY * wrap;
       var y = cy + lerp(28, 36, looseness) * (1 - wrap) + coilY + baseWave * (1 - wrap * 0.6);
       return { x: x, y: y };
     }
 
-    // Phosphodiester outer glow
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+    // Phosphodiester outer glow (Okabe-Ito sky blue)
+    ctx.strokeStyle = 'rgba(86, 180, 233, 0.32)';
     ctx.lineWidth = 13;
     ctx.beginPath();
     for (var i = 0; i <= pts; i++) {
@@ -474,9 +680,9 @@
     }
     ctx.stroke();
 
-    // Main double-helix strand 1
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 6;
+    // Main double-helix strand 1 (Okabe-Ito blue)
+    ctx.strokeStyle = '#0072b2';
+    ctx.lineWidth = 6.5;
     ctx.beginPath();
     for (var i = 0; i <= pts; i++) {
       var p = samplePoint(i / pts);
@@ -485,14 +691,14 @@
     }
     ctx.stroke();
 
-    // Crisp highlight strand 2
-    ctx.strokeStyle = '#bae6fd';
-    ctx.lineWidth = 2.5;
+    // Crisp highlight strand 2 (Okabe-Ito sky blue)
+    ctx.strokeStyle = '#56b4e9';
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
     for (var i = 0; i <= pts; i++) {
       var u = i / pts;
       var p = samplePoint(u);
-      var off = Math.sin(u * Math.PI * 16 + timeSec * 2.2) * 3.5;
+      var off = reducedMotion ? Math.sin(u * Math.PI * 16) * 3 : Math.sin(u * Math.PI * 16 + timeSec * 2.2) * 3.5;
       if (i === 0) ctx.moveTo(p.x, p.y + off);
       else ctx.lineTo(p.x, p.y + off);
     }
@@ -502,7 +708,7 @@
     var chargeU = [0.16, 0.28, 0.40, 0.50, 0.60, 0.72, 0.84];
     chargeU.forEach(function (u) {
       var p = samplePoint(u);
-      drawBadge(p.x, p.y - 12, 7.5, '#0284c7', '−', '#e0f2fe', 0.95);
+      drawBadge(p.x, p.y - 12, 7.5, '#0072b2', '−', '#ffffff', 0.96);
     });
 
     ctx.restore();
@@ -524,38 +730,33 @@
     updateUI(info.idx);
 
     var cx = W / 2;
-    var cy = H * 0.57;
+    var cy = H * 0.58;
     var coreR = Math.min(44, Math.max(32, W * 0.055));
 
-    // Compute animation state variables
-    var looseness = 0;        // 0 = tight, 1 = loose
-    var posAlpha = 1;         // Lysine (+) charge opacity
-    var acAlpha = 0;          // Acetyl (Ac) on lysine opacity
-    var neutralAlpha = 0;     // Neutral (0) badge opacity
+    var looseness = 0;
+    var posAlpha = 1;
+    var acAlpha = 0;
+    var neutralAlpha = 0;
     var hatX = -90, hatY = cy - coreR - 22, hatAlpha = 0;
     var hdacX = W + 90, hdacY = cy - coreR - 22, hdacAlpha = 0;
-    var acCarry = false;      // Is HAT carrying Ac?
-    var acFloat = 0;          // 0..1 float away during HDAC
+    var acCarry = false;
+    var acFloat = 0;
     var activeLabelAlpha = 0;
 
-    // Lysine tail tip position (upper right tail)
     var tailBaseX = cx + coreR * 0.62;
     var tailBaseY = cy - coreR * 0.52;
     var lysX = cx + coreR * 1.48;
     var lysY = cy - coreR * 0.95;
 
-    // Second decorative lysine tail (left side)
     var lTailBaseX = cx - coreR * 0.62;
     var lTailBaseY = cy - coreR * 0.52;
     var lLysX = cx - coreR * 1.48;
     var lLysY = cy - coreR * 0.95;
 
     if (info.idx === 0) {
-      // 1. Tightly Wrapped
       looseness = 0;
       posAlpha = 1;
     } else if (info.idx === 1) {
-      // 2. HAT Recruitment
       var e = easeInOut(Math.min(1, info.p * 1.15));
       hatAlpha = clamp01(info.p * 2.5);
       hatX = lerp(cx - Math.min(240, W * 0.36), lysX - 24, e);
@@ -563,7 +764,6 @@
       acCarry = true;
       posAlpha = 1;
     } else if (info.idx === 2) {
-      // 3. Neutralization (HAT transfers Ac, + disappears)
       hatAlpha = 1 - easeInOut(clamp01((info.p - 0.55) / 0.45));
       hatX = lerp(lysX - 24, cx - Math.min(240, W * 0.36), easeInOut(clamp01((info.p - 0.45) / 0.55)));
       hatY = lerp(lysY - 26, cy - coreR - 62, easeInOut(clamp01((info.p - 0.45) / 0.55)));
@@ -573,17 +773,15 @@
       looseness = easeInOut(clamp01((info.p - 0.5) / 0.5)) * 0.25;
       if (!burstSpawned.add && info.p > 0.22) {
         burstSpawned.add = true;
-        spawnSparkles(lysX, lysY - 10, '#fbbf24', 18);
+        spawnSparkles(lysX, lysY - 10, '#e69f00', 18);
       }
     } else if (info.idx === 3) {
-      // 4. Loosened Association (Euchromatin)
       looseness = lerp(0.25, 1, easeInOut(clamp01(info.p / 0.55)));
       posAlpha = 0;
       acAlpha = 1;
       neutralAlpha = 1;
       activeLabelAlpha = easeInOut(clamp01((info.p - 0.18) / 0.35));
     } else if (info.idx === 4) {
-      // 5. HDAC Recruitment & Deacetylation
       looseness = 1;
       posAlpha = 0;
       neutralAlpha = 1 - easeInOut(clamp01((info.p - 0.45) / 0.35));
@@ -604,11 +802,10 @@
         acAlpha = 1 - acFloat;
         if (!burstSpawned.rem) {
           burstSpawned.rem = true;
-          spawnSparkles(lysX, lysY - 12, '#fb7185', 16);
+          spawnSparkles(lysX, lysY - 12, '#d55e00', 16);
         }
       }
     } else if (info.idx === 5) {
-      // 6. Re-Condensing
       var rc = easeInOut(info.p);
       looseness = 1 - rc;
       posAlpha = easeInOut(clamp01(info.p / 0.45));
@@ -616,14 +813,13 @@
       neutralAlpha = 0;
     }
 
-    // Clear canvas
     ctx.clearRect(0, 0, W, H);
 
-    // Draw electrostatic attraction dashed lines when positive charge is present
+    // Electrostatic attraction dashed lines (vermilion)
     if (posAlpha > 0.15 && looseness < 0.45) {
       ctx.save();
-      ctx.globalAlpha = posAlpha * (1 - looseness / 0.45) * 0.55;
-      ctx.strokeStyle = '#fb7185';
+      ctx.globalAlpha = posAlpha * (1 - looseness / 0.45) * 0.68;
+      ctx.strokeStyle = '#d55e00';
       ctx.lineWidth = 2;
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
@@ -635,86 +831,80 @@
       ctx.restore();
     }
 
-    // Draw Histone Tails
+    // Histone Tails
     ctx.save();
-    ctx.strokeStyle = '#d8b4fe';
+    ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 6;
     ctx.lineCap = 'round';
-    // Left tail
     ctx.beginPath();
     ctx.moveTo(lTailBaseX, lTailBaseY);
     ctx.quadraticCurveTo(cx - coreR * 1.15, cy - coreR * 1.0, lLysX, lLysY);
     ctx.stroke();
-    // Right active tail
     ctx.beginPath();
     ctx.moveTo(tailBaseX, tailBaseY);
     ctx.quadraticCurveTo(cx + coreR * 1.15, cy - coreR * 1.0, lysX, lysY);
     ctx.stroke();
     ctx.restore();
 
-    // Draw Lysine (K) residues on both tails
-    drawPixelCircle(lLysX, lLysY, 12, '#be123c', '#0f172a', true);
+    // Left Lysine (K) residue (vermilion)
+    drawPixelCircle(lLysX, lLysY, 12, '#d55e00', '#0b1626', true);
     ctx.save();
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 10px Inter, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('K', lLysX, lLysY + 0.5);
     ctx.restore();
-    drawBadge(lLysX - 13, lLysY - 10, 8, '#fb7185', '+', '#0f172a', 1);
+    drawBadge(lLysX - 13, lLysY - 10, 8, '#d55e00', '+', '#ffffff', 1);
 
-    drawPixelCircle(lysX, lysY, 13, '#be123c', '#0f172a', true);
+    // Active Right Lysine (K) residue (vermilion)
+    drawPixelCircle(lysX, lysY, 13, '#d55e00', '#0b1626', true);
     ctx.save();
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 11px Inter, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('K', lysX, lysY + 0.5);
     ctx.restore();
 
-    // Active Lysine (+) charge badge
-    drawBadge(lysX + 14, lysY - 10, 8.5, '#fb7185', '+', '#0f172a', posAlpha);
-    // Neutral (0) charge badge
+    drawBadge(lysX + 14, lysY - 10, 8.5, '#d55e00', '+', '#ffffff', posAlpha);
     drawBadge(lysX + 14, lysY - 10, 8.5, '#94a3b8', '0', '#0f172a', neutralAlpha);
 
-    // Acetyl (Ac) badge attached or floating away
+    // Acetyl (Ac) badge (orange-gold)
     if (acAlpha > 0.02) {
-      drawBadge(lysX + 3, lysY - 24 - acFloat * 44, 11, '#fbbf24', 'Ac', '#0f172a', acAlpha);
+      drawBadge(lysX + 3, lysY - 24 - acFloat * 44, 11, '#e69f00', 'Ac', '#0f172a', acAlpha);
     }
 
-    // Draw Histone Core
     drawHistoneCore(cx, cy, coreR);
-
-    // Draw DNA strand
     drawDNA(cx, cy, coreR, looseness, now / 1000);
 
-    // Draw HAT Enzyme
+    // HAT Enzyme (Okabe-Ito bluish green)
     if (hatAlpha > 0.02) {
-      drawEnzyme(hatX, hatY, 'HAT', '#2dd4bf', '#115e59', hatAlpha);
+      drawEnzyme(hatX, hatY, 'HAT', '#009e73', '#064e3b', '#ffffff', hatAlpha);
       if (acCarry) {
-        drawBadge(hatX + 26, hatY + 14, 10.5, '#fbbf24', 'Ac', '#0f172a', hatAlpha);
+        drawBadge(hatX + 26, hatY + 14, 10.5, '#e69f00', 'Ac', '#0f172a', hatAlpha);
       }
     }
 
-    // Draw HDAC Enzyme
+    // HDAC Enzyme (Okabe-Ito reddish purple)
     if (hdacAlpha > 0.02) {
-      drawEnzyme(hdacX, hdacY, 'HDAC', '#f43f5e', '#881337', hdacAlpha);
+      drawEnzyme(hdacX, hdacY, 'HDAC', '#cc79a7', '#701a45', '#0f172a', hdacAlpha);
     }
 
-    // Subtle "Transcriptionally Active / Loose" callout in phase 4
+    // Transcriptionally Active callout
     if (activeLabelAlpha > 0.02) {
       ctx.save();
       ctx.globalAlpha = activeLabelAlpha;
-      ctx.fillStyle = 'rgba(20, 83, 45, 0.9)';
-      ctx.strokeStyle = '#4ade80';
+      ctx.fillStyle = 'rgba(0, 114, 178, 0.92)';
+      ctx.strokeStyle = '#56b4e9';
       ctx.lineWidth = 2;
-      var bw = 240, bh = 24;
+      var bw = 248, bh = 24;
       var bx = cx - bw / 2, by = H - 38;
       ctx.beginPath();
       ctx.roundRect(bx, by, bw, bh, 6);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#dcfce7';
+      ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 11px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -722,7 +912,7 @@
       ctx.restore();
     }
 
-    // Update & render sparkle particles
+    // Sparkle particles
     for (var k = particles.length - 1; k >= 0; k--) {
       var pt = particles[k];
       pt.life -= dt;
@@ -742,27 +932,23 @@
     requestAnimationFrame(render);
   }
 
-  // Controls
+  // Animation Controls
   playPauseBtn.addEventListener('click', function () {
     playing = !playing;
-    playPauseBtn.textContent = playing ? '❚❚ PAUSE' : '▶ PLAY';
-    playPauseBtn.classList.toggle('active', playing);
+    syncPlayButton();
   });
 
   replayBtn.addEventListener('click', function () {
     elapsed = 0;
     playing = true;
     burstSpawned = { add: false, rem: false };
-    playPauseBtn.textContent = '❚❚ PAUSE';
-    playPauseBtn.classList.add('active');
+    syncPlayButton();
     updateUI(0);
   });
 
   stepBtn.addEventListener('click', function () {
     var nextIdx = (currentPhase + 1) % PHASES.length;
-    elapsed = phaseStarts[nextIdx] + 0.05;
-    burstSpawned = { add: false, rem: false };
-    updateUI(nextIdx);
+    jumpToPhase(nextIdx, false);
   });
 
   speedBtn.addEventListener('click', function () {
@@ -775,6 +961,134 @@
     lastTime = performance.now();
     requestAnimationFrame(render);
   });
+
+  /* --- BIO 200 Concept Check Quiz (Second file) --- */
+  var QUESTIONS = [
+    {
+      q: '1. Why do unmodified lysine tails on histones bind tightly to the DNA backbone?',
+      opts: [
+        'Protonated lysine (K⁺) attracts the negatively charged phosphate backbone via electrostatic attraction.',
+        'Lysine carries a negative charge that repels RNA polymerase.',
+        'Acetyl groups covalently cross-link histones to nitrogenous bases.',
+        'Histones are hydrophobic and exclude water from promoter regions.'
+      ],
+      ans: 0,
+      explain: 'DNA phosphates are negatively charged (PO₄⁻), so positively charged lysine side chains (NH₃⁺) form strong ionic interactions that keep chromatin compacted.'
+    },
+    {
+      q: '2. What happens when a histone acetyltransferase (HAT) adds an acetyl group to a lysine residue?',
+      opts: [
+        'It increases the positive charge on the tail.',
+        'It neutralizes the positive charge, weakening DNA–histone attraction and loosening chromatin.',
+        'It methylates CpG islands to silence the gene.',
+        'It removes the histone octamer from the genome permanently.'
+      ],
+      ans: 1,
+      explain: 'Acetylation masks the positive charge on lysine, reducing electrostatic attraction to DNA so chromatin opens (euchromatin) for transcription.'
+    },
+    {
+      q: '3. Which enzyme reverses histone acetylation and promotes chromatin re-condensation?',
+      opts: [
+        'DNA ligase',
+        'Histone deacetylase (HDAC)',
+        'Reverse transcriptase',
+        'RNA primase'
+      ],
+      ans: 1,
+      explain: 'HDACs remove acetyl groups from lysine tails, restoring the positive charge (K⁺) and allowing tighter DNA–histone association.'
+    },
+    {
+      q: '4. A loss-of-function mutation in a HAT gene most likely causes:',
+      opts: [
+        'Constitutive hyper-acetylation and excess transcription.',
+        'Reduced histone acetylation and decreased transcription of target genes.',
+        'Conversion of dsRNA into siRNA.',
+        'Elimination of all Okazaki fragments.'
+      ],
+      ans: 1,
+      explain: 'Without functional HAT activity, histones remain less acetylated and more compacted, generally reducing transcriptional accessibility.'
+    }
+  ];
+
+  var qIdx = 0;
+  var answers = {};
+
+  var qPrompt = document.getElementById('qPrompt');
+  var optionsEl = document.getElementById('options');
+  var feedbackEl = document.getElementById('feedback');
+  var scoreMeta = document.getElementById('scoreMeta');
+  var dotsEl = document.getElementById('progressDots');
+  var prevQ = document.getElementById('prevQ');
+  var nextQ = document.getElementById('nextQ');
+  var resetQ = document.getElementById('resetQ');
+
+  function renderQuiz() {
+    var item = QUESTIONS[qIdx];
+    qPrompt.textContent = item.q;
+    optionsEl.innerHTML = '';
+    var rec = answers[qIdx];
+
+    item.opts.forEach(function (txt, i) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt-btn';
+      btn.textContent = String.fromCharCode(65 + i) + '. ' + txt;
+      if (rec) {
+        if (i === item.ans) btn.classList.add('correct');
+        else if (i === rec.choice && !rec.ok) btn.classList.add('incorrect');
+      }
+      btn.addEventListener('click', function () {
+        var ok = i === item.ans;
+        answers[qIdx] = { choice: i, ok: ok };
+        // Banner-quiz sync: jump to HAT neutralization on correct, HDAC on incorrect
+        if (ok) jumpToPhase(2, false);
+        else jumpToPhase(4, false);
+        renderQuiz();
+      });
+      optionsEl.appendChild(btn);
+    });
+
+    if (rec) {
+      feedbackEl.hidden = false;
+      feedbackEl.className = 'feedback' + (rec.ok ? '' : ' is-wrong');
+      feedbackEl.textContent = (rec.ok ? 'Correct — ' : 'Not quite — ') + item.explain;
+    } else {
+      feedbackEl.hidden = true;
+      feedbackEl.textContent = '';
+    }
+
+    var score = Object.keys(answers).reduce(function (acc, k) {
+      return acc + (answers[k].ok ? 1 : 0);
+    }, 0);
+    scoreMeta.textContent = 'Score: ' + score + ' / ' + QUESTIONS.length;
+
+    dotsEl.innerHTML = '';
+    QUESTIONS.forEach(function (_, i) {
+      var d = document.createElement('span');
+      d.className = 'pdot';
+      if (i === qIdx) d.classList.add('current');
+      if (answers[i]) d.classList.add(answers[i].ok ? 'done-ok' : 'done-bad');
+      dotsEl.appendChild(d);
+    });
+
+    prevQ.disabled = qIdx === 0;
+    nextQ.textContent = qIdx === QUESTIONS.length - 1 ? 'First Question' : 'Next Question';
+  }
+
+  prevQ.addEventListener('click', function () {
+    if (qIdx > 0) { qIdx--; renderQuiz(); }
+  });
+  nextQ.addEventListener('click', function () {
+    qIdx = (qIdx + 1) % QUESTIONS.length;
+    renderQuiz();
+  });
+  resetQ.addEventListener('click', function () {
+    answers = {};
+    qIdx = 0;
+    renderQuiz();
+  });
+
+  renderQuiz();
 })();
 </script>
 </body>
