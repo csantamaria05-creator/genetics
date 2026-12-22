@@ -1,0 +1,945 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BIO 200 — The lac Operon (Accessible Retro Banner + Check)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    /* Accessible Okabe-Ito & high-contrast palette */
+    --bg: #f6f8fb;
+    --surface: #ffffff;
+    --surface-2: #eef3f8;
+    --ink: #0f172a;
+    --muted: #334155;
+    --line: #cbd5e1;
+
+    --stage-bg-1: #0b1626;
+    --stage-bg-2: #13253d;
+    --stage-grid: rgba(148, 163, 184, 0.14);
+    --frame: #0f172a;
+
+    --dna: #0072b2;        /* Okabe-Ito blue */
+    --dna-hi: #56b4e9;     /* Okabe-Ito sky blue */
+    --laci: #d55e00;       /* Okabe-Ito vermilion (Repressor) */
+    --lactose: #e69f00;    /* Okabe-Ito orange-gold (Allolactose) */
+    --cap: #009e73;        /* Okabe-Ito bluish green (CAP-cAMP) */
+    --rnap: #cc79a7;       /* Okabe-Ito reddish purple (RNA Pol) */
+    --mrna: #f0e442;       /* Okabe-Ito yellow (mRNA) */
+    --bad: #b91c1c;
+
+    --font-display: "Press Start 2P", ui-monospace, "Courier New", monospace;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    background: var(--bg);
+    font-family: var(--font-body);
+    color: var(--ink);
+  }
+
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Animation Banner Shell */
+  .banner-shell {
+    width: 100%;
+    border: 3px solid var(--frame);
+    border-radius: 12px;
+    overflow: hidden;
+    background: linear-gradient(180deg, var(--stage-bg-1) 0%, var(--stage-bg-2) 100%);
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+    position: relative;
+  }
+
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    height: 335px;
+    background:
+      linear-gradient(var(--stage-grid) 1px, transparent 1px) 0 0 / 28px 28px,
+      linear-gradient(90deg, var(--stage-grid) 1px, transparent 1px) 0 0 / 28px 28px,
+      linear-gradient(180deg, var(--stage-bg-1) 0%, var(--stage-bg-2) 100%);
+    overflow: hidden;
+  }
+
+  .stage-wrap::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0; height: 10px;
+    background:
+      repeating-linear-gradient(90deg, rgba(148,163,184,0.12) 0 12px, transparent 12px 24px),
+      linear-gradient(180deg, rgba(11,22,38,0.2), rgba(11,22,38,0.85));
+    pointer-events: none;
+  }
+
+  canvas#scene {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .phase-badge {
+    font-family: var(--font-display);
+    font-size: 9px;
+    line-height: 1.55;
+    color: #f8fafc;
+    background: rgba(11, 22, 38, 0.94);
+    border: 2px solid var(--lactose);
+    border-radius: 6px;
+    box-shadow: 0 0 14px rgba(230, 159, 0, 0.25), 0 3px 0 rgba(0, 0, 0, 0.55);
+  }
+
+  .pixel-btn {
+    font-family: var(--font-display);
+    font-size: 8px;
+    line-height: 1;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 2px solid rgba(226,232,240,0.3);
+    background: rgba(15, 23, 42, 0.9);
+    color: #f8fafc;
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.45);
+    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    white-space: nowrap;
+  }
+  .pixel-btn:hover {
+    background: rgba(30, 41, 59, 0.98);
+    border-color: var(--lactose);
+  }
+  .pixel-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.45);
+  }
+  .pixel-btn.active {
+    background: var(--dna);
+    border-color: var(--dna-hi);
+    color: #ffffff;
+  }
+  .pixel-btn:focus-visible {
+    outline: 3px solid var(--lactose);
+    outline-offset: 2px;
+  }
+
+  .stage-pill {
+    font-family: var(--font-display);
+    font-size: 7.2px;
+    padding: 6px 9px;
+    border-radius: 5px;
+    border: 1.5px solid rgba(226,232,240,0.28);
+    background: rgba(15, 23, 42, 0.85);
+    color: #e2e8f0;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    line-height: 1.35;
+  }
+  .stage-pill:hover {
+    border-color: var(--lactose);
+    color: #fff;
+  }
+  .stage-pill.current {
+    background: rgba(230, 159, 0, 0.24);
+    border-color: var(--lactose);
+    color: #fde68a;
+  }
+  .stage-pill:focus-visible {
+    outline: 3px solid var(--lactose);
+    outline-offset: 2px;
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+    border: 1px solid rgba(255,255,255,0.65);
+    flex-shrink: 0;
+  }
+
+  /* Accessible Light Quiz Card */
+  .quiz-card {
+    background: var(--surface);
+    border: 2px solid var(--frame);
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+    color: var(--ink);
+  }
+
+  .quiz-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .quiz-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .quiz-meta {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 4px 10px;
+  }
+
+  .q-prompt {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.45;
+    margin: 0 0 12px;
+    color: var(--ink);
+  }
+
+  .options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .quiz-btn {
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1.5px solid #475569;
+    border-radius: 8px;
+    padding: 8px 12px;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.08s ease;
+  }
+  .quiz-btn:hover:not(:disabled) { background: #e2e8f0; }
+  .quiz-btn:active:not(:disabled) { transform: translateY(1px); }
+  .quiz-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .quiz-btn:focus-visible { outline: 3px solid var(--dna); outline-offset: 2px; }
+
+  .opt-btn {
+    text-align: left;
+    padding: 10px 12px;
+    line-height: 1.38;
+    background: var(--surface);
+    border: 1.5px solid #64748b;
+    border-radius: 8px;
+    color: var(--ink);
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .opt-btn:hover { background: #f1f5f9; border-color: var(--dna); }
+  .opt-btn:focus-visible { outline: 3px solid var(--dna); outline-offset: 2px; }
+  .opt-btn.correct {
+    background: #e0f2fe;
+    border-color: var(--dna);
+    color: #0c4a6e;
+    font-weight: 700;
+  }
+  .opt-btn.incorrect {
+    background: #fef2f2;
+    border-color: var(--bad);
+    color: #7f1d1d;
+    font-weight: 600;
+  }
+
+  .feedback {
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    line-height: 1.45;
+    border-left: 4px solid var(--dna);
+    background: var(--surface-2);
+    color: var(--ink);
+    margin-bottom: 12px;
+  }
+  .feedback[hidden] { display: none; }
+  .feedback.is-wrong { border-left-color: var(--bad); background: #fef2f2; }
+
+  .quiz-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .progress-dots {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .pdot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 1.5px solid #475569;
+    background: var(--surface);
+  }
+  .pdot.done-ok { background: var(--dna); border-color: var(--dna); }
+  .pdot.done-bad { background: var(--bad); border-color: var(--bad); }
+  .pdot.current { box-shadow: 0 0 0 2px var(--lactose); }
+
+  @media (max-width: 640px) {
+    .stage-wrap { height: 300px; }
+    .phase-badge { font-size: 8px; padding: 6px 8px; }
+    .pixel-btn { font-size: 7.5px; padding: 7px 8px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pixel-btn, .stage-pill, .quiz-btn, .opt-btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- 1. Retro 16-bit/32-bit lac Operon Animation Banner -->
+  <section class="banner-shell" role="region" aria-label="Interactive lac Operon Animation">
+    <div class="stage-wrap" id="stageWrap">
+      <!-- Top Phase Status Badge -->
+      <div class="absolute top-2.5 left-1/2 -translate-x-1/2 z-10 w-[calc(100%-20px)] max-w-2xl flex justify-center pointer-events-none">
+        <div id="phaseBadge" class="phase-badge px-3 py-2 text-center" aria-live="polite">
+          <div id="phaseTitle">1. HIGH GLUCOSE / NO LACTOSE — OFF (REPRESSED)</div>
+          <div id="phaseDesc" class="font-sans text-[11px] sm:text-xs font-normal text-slate-100/95 mt-1 leading-snug">
+            LacI binds the Operator (O), blocking RNA Pol. High glucose keeps cAMP low, so CAP stays detached.
+          </div>
+        </div>
+      </div>
+
+      <!-- Canvas -->
+      <canvas id="scene"></canvas>
+    </div>
+
+    <!-- Bottom Controls & Condition Selector -->
+    <div class="bg-[#0b1626] border-t-2 border-slate-700 px-3 py-2.5 flex flex-col gap-2">
+      <!-- 4 Classic Physiological State Pills -->
+      <div class="flex flex-wrap items-center justify-center gap-1.5" id="stagePills" role="tablist" aria-label="Glucose and Lactose conditions"></div>
+
+      <!-- Control buttons + Legend -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="playPauseBtn" class="pixel-btn active" type="button" aria-label="Pause or play animation">❚❚ PAUSE</button>
+          <button id="replayBtn" class="pixel-btn" type="button" aria-label="Replay current state">↺ REPLAY</button>
+          <button id="stepBtn" class="pixel-btn" type="button" aria-label="Step to next Glucose/Lactose state">▶| STEP</button>
+          <button id="speedBtn" class="pixel-btn" type="button" aria-label="Toggle animation speed">⚡ NORMAL</button>
+        </div>
+
+        <!-- Inline Compact Okabe-Ito Legend -->
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-slate-100" aria-label="Color legend">
+          <span class="inline-flex items-center gap-1"><span class="legend-dot" style="background:#56b4e9"></span>DNA</span>
+          <span class="inline-flex items-center gap-1"><span class="legend-dot" style="background:#d55e00"></span>LacI Repressor</span>
+          <span class="inline-flex items-center gap-1"><span class="legend-dot" style="background:#e69f00"></span>Allolactose</span>
+          <span class="inline-flex items-center gap-1"><span class="legend-dot" style="background:#009e73"></span>CAP-cAMP</span>
+          <span class="inline-flex items-center gap-1"><span class="legend-dot" style="background:#cc79a7"></span>RNA Pol</span>
+          <span class="inline-flex items-center gap-1"><span class="legend-dot" style="background:#f0e442"></span>mRNA</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Accessible Light BIO 200 Concept Check Quiz Card -->
+  <section class="quiz-card" aria-label="BIO 200 concept check">
+    <div class="quiz-head">
+      <h2 class="quiz-title">BIO 200 Check: The lac Operon &amp; Gene Regulation</h2>
+      <span class="quiz-meta" id="scoreMeta">Score: 0 / 4</span>
+    </div>
+    <p class="q-prompt" id="qPrompt"></p>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback" hidden></div>
+    <div class="quiz-actions">
+      <div class="progress-dots" id="progressDots" aria-hidden="true"></div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="quiz-btn" id="prevQ">Previous</button>
+        <button type="button" class="quiz-btn" id="nextQ">Next Question</button>
+        <button type="button" class="quiz-btn" id="resetQ">Reset Check</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var canvas = document.getElementById('scene');
+  var ctx = canvas.getContext('2d');
+  var wrap = document.getElementById('stageWrap');
+  var phaseTitle = document.getElementById('phaseTitle');
+  var phaseDesc = document.getElementById('phaseDesc');
+  var playPauseBtn = document.getElementById('playPauseBtn');
+  var replayBtn = document.getElementById('replayBtn');
+  var stepBtn = document.getElementById('stepBtn');
+  var speedBtn = document.getElementById('speedBtn');
+  var stagePillsEl = document.getElementById('stagePills');
+
+  var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 4 classic physiological states of Glucose & Lactose
+  var STATES = [
+    {
+      short: '1. +Glu / −Lac (OFF)',
+      title: '1. HIGH GLUCOSE / NO LACTOSE — OFF (REPRESSED)',
+      desc: 'LacI binds Operator (O), blocking RNA Pol. High glucose keeps cAMP low, so CAP stays detached.',
+      glucoseHigh: true,
+      lactoseHigh: false,
+      txLabel: 'TRANSCRIPTION: OFF (NONE)',
+      txColor: '#d55e00',
+      txRate: 0
+    },
+    {
+      short: '2. −Glu / −Lac (OFF)',
+      title: '2. LOW GLUCOSE / NO LACTOSE — OFF (PRIMED)',
+      desc: 'Low glucose raises cAMP so CAP-cAMP binds the CAP site, but LacI still blocks Operator (O).',
+      glucoseHigh: false,
+      lactoseHigh: false,
+      txLabel: 'TRANSCRIPTION: OFF (REPRESSED)',
+      txColor: '#d55e00',
+      txRate: 0
+    },
+    {
+      short: '3. +Glu / +Lac (LOW)',
+      title: '3. HIGH GLUCOSE / HIGH LACTOSE — LOW (BASAL)',
+      desc: 'Allolactose releases LacI from O, but high glucose keeps cAMP low—CAP is absent so RNA Pol binds weakly.',
+      glucoseHigh: true,
+      lactoseHigh: true,
+      txLabel: 'TRANSCRIPTION: LOW / BASAL',
+      txColor: '#e69f00',
+      txRate: 0.42
+    },
+    {
+      short: '4. −Glu / +Lac (HIGH)',
+      title: '4. LOW GLUCOSE / HIGH LACTOSE — FULLY ON (HIGH)',
+      desc: 'Allolactose releases LacI AND CAP-cAMP binds the CAP site to actively recruit RNA Pol!',
+      glucoseHigh: false,
+      lactoseHigh: true,
+      txLabel: 'TRANSCRIPTION: HIGH (RAPID)',
+      txColor: '#009e73',
+      txRate: 1.0
+    }
+  ];
+
+  // Build state toggle pills
+  var pills = [];
+  STATES.forEach(function (st, idx) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'stage-pill';
+    b.textContent = st.short;
+    b.setAttribute('role', 'tab');
+    b.addEventListener('click', function () {
+      setState(idx, true);
+    });
+    stagePillsEl.appendChild(b);
+    pills.push(b);
+  });
+
+  var currentState = 0;
+  var playing = !reducedMotion;
+  var speed = 1.0;
+  var stateTimer = 0;
+  var rnapProgress = 0;
+  var mrnaParticles = [];
+  var lastTime = performance.now();
+  var W = 800, H = 335, dpr = 1;
+
+  // Smoothly interpolated visual properties
+  var vis = {
+    capBound: 0,      // 0 = detached, 1 = bound to CAP site
+    laciBound: 1,     // 0 = released/floating, 1 = bound to Operator (O)
+    alloAlpha: 0,     // 0 = no allolactose, 1 = present
+    cAMP: 0.15        // 0..1 level
+  };
+
+  function syncPlayButton() {
+    playPauseBtn.textContent = playing ? '❚❚ PAUSE' : '▶ PLAY';
+    playPauseBtn.classList.toggle('active', playing);
+  }
+  syncPlayButton();
+
+  function setState(idx, resetTimer) {
+    currentState = (idx + STATES.length) % STATES.length;
+    if (resetTimer) {
+      stateTimer = 0;
+      rnapProgress = 0;
+      mrnaParticles = [];
+    }
+    var st = STATES[currentState];
+    phaseTitle.textContent = st.title;
+    phaseDesc.textContent = st.desc;
+    pills.forEach(function (el, i) {
+      el.classList.toggle('current', i === currentState);
+      el.setAttribute('aria-selected', i === currentState ? 'true' : 'false');
+    });
+  }
+  setState(0, true);
+
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    W = wrap.clientWidth;
+    H = wrap.clientHeight;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  function drawRoundedBox(x, y, w, h, r, fill, stroke, lw, label, textColor, font) {
+    ctx.save();
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    ctx.fill();
+    if (lw > 0) {
+      ctx.lineWidth = lw;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+    if (label) {
+      ctx.fillStyle = textColor || '#0f172a';
+      ctx.font = font || 'bold 10px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, x + w / 2, y + h / 2 + 0.5);
+    }
+    ctx.restore();
+  }
+
+  function drawMoleculeBevel(x, y, w, h, r, fill, stroke, label, textColor) {
+    ctx.save();
+    ctx.shadowColor = fill;
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    var g = ctx.createLinearGradient(x, y, x, y + h);
+    g.addColorStop(0, 'rgba(255,255,255,0.34)');
+    g.addColorStop(0.5, 'rgba(255,255,255,0)');
+    g.addColorStop(1, 'rgba(0,0,0,0.28)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    ctx.fill();
+
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+
+    ctx.fillStyle = textColor;
+    ctx.font = '8px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, x + w / 2, y + h / 2 + 0.5);
+    ctx.restore();
+  }
+
+  function drawMeters(st) {
+    // Compact retro Glucose & cAMP meters in upper-left/right below badge
+    var y = 84;
+    var mw = Math.min(116, W * 0.25);
+    var gluFill = st.glucoseHigh ? 0.92 : 0.16;
+    var campFill = st.glucoseHigh ? 0.14 : 0.92;
+
+    // Left: Glucose meter
+    drawRoundedBox(16, y, mw, 26, 6, 'rgba(11,22,38,0.88)', '#56b4e9', 1.5);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.font = 'bold 9.5px Inter, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('Glucose: ' + (st.glucoseHigh ? 'HIGH' : 'LOW'), 24, y + 10.5);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(24, y + 16, mw - 16, 6);
+    ctx.fillStyle = '#56b4e9';
+    ctx.fillRect(24, y + 16, (mw - 16) * gluFill, 6);
+
+    // Right: cAMP meter
+    var rx = W - mw - 16;
+    drawRoundedBox(rx, y, mw, 26, 6, 'rgba(11,22,38,0.88)', '#009e73', 1.5);
+    ctx.fillStyle = '#a7f3d0';
+    ctx.font = 'bold 9.5px Inter, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('cAMP: ' + (st.glucoseHigh ? 'LOW' : 'HIGH'), rx + 8, y + 10.5);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(rx + 8, y + 16, mw - 16, 6);
+    ctx.fillStyle = '#009e73';
+    ctx.fillRect(rx + 8, y + 16, (mw - 16) * campFill, 6);
+  }
+
+  function render(now) {
+    var dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    var st = STATES[currentState];
+    var smooth = reducedMotion ? 1 : Math.min(1, dt * 4.2);
+
+    // Target interpolation
+    vis.capBound = lerp(vis.capBound, st.glucoseHigh ? 0 : 1, smooth);
+    vis.laciBound = lerp(vis.laciBound, st.lactoseHigh ? 0 : 1, smooth);
+    vis.alloAlpha = lerp(vis.alloAlpha, st.lactoseHigh ? 1 : 0, smooth);
+    vis.cAMP = lerp(vis.cAMP, st.glucoseHigh ? 0.12 : 1, smooth);
+
+    if (playing) {
+      stateTimer += dt * speed;
+      if (st.txRate > 0) {
+        rnapProgress += dt * speed * (0.18 + st.txRate * 0.28);
+        if (rnapProgress > 1) {
+          rnapProgress = 0;
+        }
+        // Spawn mRNA transcript dots proportional to rate
+        if (Math.random() < dt * speed * (st.txRate * 7.5)) {
+          mrnaParticles.push({
+            prog: Math.max(0.45, Math.min(0.88, rnapProgress)),
+            age: 0,
+            maxAge: st.txRate > 0.7 ? 2.4 : 1.7
+          });
+        }
+      } else {
+        // gentle blocked bounce near promoter
+        rnapProgress = reducedMotion ? 0 : Math.abs(Math.sin(now / 700)) * 0.04;
+      }
+
+      // Auto-advance every ~7.5s at 1x speed when playing
+      if (stateTimer > 7.5) {
+        setState(currentState + 1, true);
+      }
+    }
+
+    ctx.clearRect(0, 0, W, H);
+
+    // Layout coordinates along DNA track
+    var trackY = H * 0.67;
+    var leftM = Math.max(20, W * 0.04);
+    var rightM = W - leftM;
+    var totalW = rightM - leftM;
+
+    var capX = leftM + totalW * 0.05;
+    var capW = totalW * 0.12;
+    var promX = capX + capW + totalW * 0.02;
+    var promW = totalW * 0.12;
+    var opX = promX + promW + totalW * 0.015;
+    var opW = totalW * 0.11;
+    var zX = opX + opW + totalW * 0.03;
+    var geneW = totalW * 0.15;
+    var yX = zX + geneW + totalW * 0.015;
+    var aX = yX + geneW + totalW * 0.015;
+
+    drawMeters(st);
+
+    // Continuous DNA backbone (Okabe-Ito deep/sky blue)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(86, 180, 233, 0.28)';
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(leftM - 8, trackY);
+    ctx.lineTo(rightM + 8, trackY);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#0072b2';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(leftM - 8, trackY);
+    ctx.lineTo(rightM + 8, trackY);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#56b4e9';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(leftM - 8, trackY - 2);
+    ctx.lineTo(rightM + 8, trackY - 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Regulatory & structural DNA blocks
+    drawRoundedBox(capX, trackY - 14, capW, 28, 5, '#0f3d33', '#009e73', 2, 'CAP', '#a7f3d0', 'bold 10px Inter, sans-serif');
+    drawRoundedBox(promX, trackY - 14, promW, 28, 5, '#3b1d33', '#cc79a7', 2, 'Promoter (P)', '#fbcfe8', 'bold 9.5px Inter, sans-serif');
+    drawRoundedBox(opX, trackY - 14, opW, 28, 5, '#421f0a', '#d55e00', 2, 'Op (O)', '#fed7aa', 'bold 10px Inter, sans-serif');
+
+    // Structural genes lacZ, lacY, lacA
+    drawRoundedBox(zX, trackY - 15, geneW, 30, 5, '#0072b2', '#56b4e9', 2, 'lacZ', '#ffffff', 'bold 11px Inter, sans-serif');
+    drawRoundedBox(yX, trackY - 15, geneW, 30, 5, '#0072b2', '#56b4e9', 2, 'lacY', '#ffffff', 'bold 11px Inter, sans-serif');
+    drawRoundedBox(aX, trackY - 15, geneW, 30, 5, '#0072b2', '#56b4e9', 2, 'lacA', '#ffffff', 'bold 11px Inter, sans-serif');
+
+    // CAP-cAMP complex (bluish green)
+    var capCx = capX + capW / 2;
+    var capTargetY = lerp(trackY - 108, trackY - 46, vis.capBound);
+    ctx.save();
+    ctx.globalAlpha = lerp(0.32, 1, vis.capBound);
+    drawMoleculeBevel(capCx - 38, capTargetY - 16, 76, 32, 10, '#009e73', '#064e3b', 'CAP', '#ffffff');
+    // cAMP dot docked on CAP
+    ctx.fillStyle = '#a7f3d0';
+    ctx.beginPath();
+    ctx.arc(capCx + 26, capTargetY - 12, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#064e3b';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#064e3b';
+    ctx.font = 'bold 7.5px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('cA', capCx + 26, capTargetY - 11.5);
+    ctx.restore();
+
+    // LacI Repressor (vermilion)
+    var opCx = opX + opW / 2;
+    var laciTargetY = lerp(trackY - 116, trackY - 48, vis.laciBound);
+    var laciTargetX = lerp(opCx + 22, opCx, vis.laciBound);
+    drawMoleculeBevel(laciTargetX - 36, laciTargetY - 17, 72, 34, 11, '#d55e00', '#7c2d12', 'LacI', '#ffffff');
+
+    // Allolactose (orange-gold diamond) binding LacI when lactose is high
+    if (vis.alloAlpha > 0.05) {
+      ctx.save();
+      ctx.globalAlpha = vis.alloAlpha;
+      var ax = laciTargetX + 34;
+      var ay = laciTargetY + 6;
+      ctx.fillStyle = '#e69f00';
+      ctx.beginPath();
+      ctx.moveTo(ax, ay - 11);
+      ctx.lineTo(ax + 12, ay);
+      ctx.lineTo(ax, ay + 11);
+      ctx.lineTo(ax - 12, ay);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 8px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Lac', ax, ay + 0.5);
+      ctx.restore();
+    }
+
+    // RNA Polymerase (reddish purple)
+    var rnapX;
+    if (st.txRate === 0) {
+      rnapX = promX + promW * 0.45 + rnapProgress * 40;
+    } else {
+      rnapX = lerp(promX + promW * 0.45, aX + geneW - 10, rnapProgress);
+    }
+    var rnapY = trackY - 52;
+    var rnapAlpha = st.txRate === 0 ? 0.55 : (st.txRate < 0.7 ? 0.72 : 1.0);
+    ctx.save();
+    ctx.globalAlpha = rnapAlpha;
+    drawMoleculeBevel(rnapX - 36, rnapY - 18, 72, 36, 12, '#cc79a7', '#701a45', 'RNAP', '#0f172a');
+    ctx.restore();
+
+    // Nascent mRNA particles / ribbon moving rightward
+    for (var i = mrnaParticles.length - 1; i >= 0; i--) {
+      var p = mrnaParticles[i];
+      p.age += dt;
+      if (p.age >= p.maxAge) {
+        mrnaParticles.splice(i, 1);
+        continue;
+      }
+      var mx = lerp(zX, aX + geneW, p.prog) + p.age * 28;
+      var my = trackY + 26 + Math.sin(p.age * 9 + i) * 5;
+      var alpha = Math.max(0, 1 - p.age / p.maxAge);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#f0e442';
+      ctx.fillRect(Math.round(mx), Math.round(my), 10, 5);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(Math.round(mx), Math.round(my), 10, 5);
+      ctx.restore();
+    }
+
+    // Bottom Transcription Rate Callout
+    var bw = Math.min(280, W - 32);
+    var bh = 25;
+    var bx = W / 2 - bw / 2;
+    var by = H - 38;
+    drawRoundedBox(bx, by, bw, bh, 6, 'rgba(11,22,38,0.92)', st.txColor, 2, st.txLabel, st.txColor, 'bold 10.5px Inter, sans-serif');
+
+    requestAnimationFrame(render);
+  }
+
+  // Controls
+  playPauseBtn.addEventListener('click', function () {
+    playing = !playing;
+    syncPlayButton();
+  });
+
+  replayBtn.addEventListener('click', function () {
+    setState(currentState, true);
+    playing = true;
+    syncPlayButton();
+  });
+
+  stepBtn.addEventListener('click', function () {
+    setState(currentState + 1, true);
+  });
+
+  speedBtn.addEventListener('click', function () {
+    speed = speed === 1.0 ? 0.55 : 1.0;
+    speedBtn.textContent = speed === 1.0 ? '⚡ NORMAL' : '🐢 SLOW';
+    speedBtn.classList.toggle('active', speed < 1.0);
+  });
+
+  window.addEventListener('load', function () {
+    lastTime = performance.now();
+    requestAnimationFrame(render);
+  });
+
+  /* --- BIO 200 Concept Check Quiz --- */
+  var QUESTIONS = [
+    {
+      q: '1. Under High Glucose and High Lactose conditions, what level of transcription occurs at the lac operon, and why?',
+      syncState: 2,
+      opts: [
+        'High transcription, because allolactose removes LacI and glucose activates CAP.',
+        'Low / basal transcription, because allolactose removes LacI from O, but high glucose keeps cAMP low so CAP-cAMP cannot recruit RNA polymerase strongly.',
+        'Zero transcription, because glucose covalently binds the operator (O).',
+        'Zero transcription, because allolactose degrades RNA polymerase.'
+      ],
+      ans: 1,
+      explain: 'Allolactose inactivates LacI (releasing negative repression), allowing RNA polymerase to access the promoter. However, high glucose lowers cAMP, so CAP does not bind to stimulate high-level transcription—resulting in only low/basal output.'
+    },
+    {
+      q: '2. When E. coli experiences a drop in glucose, how do cAMP and CAP regulate the lac operon?',
+      syncState: 3,
+      opts: [
+        'cAMP rises, forming the CAP-cAMP complex that binds the CAP site and positively recruits RNA polymerase.',
+        'cAMP drops, causing CAP to bind the operator and repress lacZ.',
+        'cAMP directly binds allolactose to block lacY expression.',
+        'CAP-cAMP cleaves the DNA promoter so transcription stops.'
+      ],
+      ans: 0,
+      explain: 'This is positive control (catabolite activation): low glucose elevates cAMP, which activates CAP. The CAP-cAMP complex binds upstream of the promoter and recruits RNA polymerase for high transcription when LacI is absent.'
+    },
+    {
+      q: '3. A bacterium carries a lacI^s (super-repressor) mutation so LacI can no longer bind allolactose. What happens in Low Glucose / High Lactose?',
+      syncState: 1,
+      opts: [
+        'Constitutive high transcription, because CAP-cAMP overrides LacI.',
+        'Uninducible / OFF transcription, because mutant LacI stays permanently bound to the operator (O) even with allolactose present.',
+        'Low basal transcription only.',
+        'Only lacZ is transcribed while lacY and lacA are blocked.'
+      ],
+      ans: 1,
+      explain: 'A lacI^s super-repressor cannot undergo the conformational change triggered by allolactose, so it remains tightly bound to the operator (O) and physically blocks RNA polymerase even when lactose is abundant.'
+    },
+    {
+      q: '4. Under Low Glucose / No Lactose, CAP-cAMP is bound to the CAP site. Why is transcription still OFF?',
+      syncState: 1,
+      opts: [
+        'CAP-cAMP inhibits RNA polymerase in the absence of glucose.',
+        'Without allolactose, LacI remains bound to the operator (O) and physically blocks RNA polymerase from transcribing lacZ, lacY, and lacA.',
+        'The promoter (P) is deleted when lactose is absent.',
+        'mRNA is degraded before reaching the ribosome.'
+      ],
+      ans: 1,
+      explain: 'CAP-cAMP only primes the promoter for recruitment. Because no allolactose is present to remove LacI, negative repression keeps the operon OFF.'
+    }
+  ];
+
+  var qIdx = 0;
+  var answers = {};
+
+  var qPrompt = document.getElementById('qPrompt');
+  var optionsEl = document.getElementById('options');
+  var feedbackEl = document.getElementById('feedback');
+  var scoreMeta = document.getElementById('scoreMeta');
+  var dotsEl = document.getElementById('progressDots');
+  var prevQ = document.getElementById('prevQ');
+  var nextQ = document.getElementById('nextQ');
+  var resetQ = document.getElementById('resetQ');
+
+  function renderQuiz() {
+    var item = QUESTIONS[qIdx];
+    qPrompt.textContent = item.q;
+    optionsEl.innerHTML = '';
+    var rec = answers[qIdx];
+
+    item.opts.forEach(function (txt, i) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt-btn';
+      btn.textContent = String.fromCharCode(65 + i) + '. ' + txt;
+      if (rec) {
+        if (i === item.ans) btn.classList.add('correct');
+        else if (i === rec.choice && !rec.ok) btn.classList.add('incorrect');
+      }
+      btn.addEventListener('click', function () {
+        var ok = i === item.ans;
+        answers[qIdx] = { choice: i, ok: ok };
+        // Sync animation to the relevant Glucose/Lactose state
+        setState(item.syncState, true);
+        renderQuiz();
+      });
+      optionsEl.appendChild(btn);
+    });
+
+    if (rec) {
+      feedbackEl.hidden = false;
+      feedbackEl.className = 'feedback' + (rec.ok ? '' : ' is-wrong');
+      feedbackEl.textContent = (rec.ok ? 'Correct — ' : 'Not quite — ') + item.explain;
+    } else {
+      feedbackEl.hidden = true;
+      feedbackEl.textContent = '';
+    }
+
+    var score = Object.keys(answers).reduce(function (acc, k) {
+      return acc + (answers[k].ok ? 1 : 0);
+    }, 0);
+    scoreMeta.textContent = 'Score: ' + score + ' / ' + QUESTIONS.length;
+
+    dotsEl.innerHTML = '';
+    QUESTIONS.forEach(function (_, i) {
+      var d = document.createElement('span');
+      d.className = 'pdot';
+      if (i === qIdx) d.classList.add('current');
+      if (answers[i]) d.classList.add(answers[i].ok ? 'done-ok' : 'done-bad');
+      dotsEl.appendChild(d);
+    });
+
+    prevQ.disabled = qIdx === 0;
+    nextQ.textContent = qIdx === QUESTIONS.length - 1 ? 'First Question' : 'Next Question';
+  }
+
+  prevQ.addEventListener('click', function () {
+    if (qIdx > 0) { qIdx--; renderQuiz(); }
+  });
+  nextQ.addEventListener('click', function () {
+    qIdx = (qIdx + 1) % QUESTIONS.length;
+    renderQuiz();
+  });
+  resetQ.addEventListener('click', function () {
+    answers = {};
+    qIdx = 0;
+    renderQuiz();
+  });
+
+  renderQuiz();
+})();
+</script>
+</body>
+</html>
