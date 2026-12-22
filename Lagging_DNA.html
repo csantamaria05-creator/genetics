@@ -1,0 +1,534 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DNA Replication Fork Banner (32-bit)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fg: #1b2230;
+    --lab-top: #0d1526;
+    --lab-bot: #192942;
+    --bench: #1e293b;
+    --bench-edge: #4e6b8f;
+    --grid: rgba(125, 175, 230, 0.12);
+    --gold: #ffd24a;
+    --font-display: "Press Start 2P", ui-monospace, "Courier New", monospace;
+    --font-body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: transparent; overflow: hidden;
+  }
+  .stage {
+    position: relative; width: 100%; height: 100%; min-height: 210px; overflow: hidden;
+    border: 3px solid var(--fg);
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 24px 24px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 24px 24px,
+      linear-gradient(var(--lab-top), var(--lab-bot));
+    cursor: pointer;
+  }
+  .stage::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 28px;
+    background: var(--bench); border-top: 4px solid var(--bench-edge);
+    box-shadow: inset 0 6px 0 rgba(0,0,0,.22);
+  }
+  canvas.fork {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 2;
+  }
+  .hud {
+    position: absolute; top: 9px; left: 11px; z-index: 3;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    pointer-events: none; max-width: calc(100% - 145px);
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--font-body); font-size: 12px; font-weight: 600;
+    color: #f4f7fb; background: rgba(11, 17, 30, 0.88);
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    border-radius: 6px; padding: 5px 10px;
+    box-shadow: 0 3px 10px rgba(0,0,0,.28);
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .step-text { color: var(--gold); }
+  .legend {
+    position: absolute; bottom: 5px; left: 12px; z-index: 4;
+    display: flex; flex-wrap: wrap; gap: 12px;
+    font-family: var(--font-body); font-size: 11px; font-weight: 600;
+    color: #dbe7f5; pointer-events: none;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .swatch { width: 10px; height: 4px; border-radius: 2px; display: inline-block; }
+  .replay-btn {
+    position: absolute; top: 9px; right: 10px; z-index: 4;
+    font-family: var(--font-display); font-size: 8.5px; line-height: 1;
+    color: #ffffff; background: rgba(16, 23, 38, 0.92);
+    border: 2px solid #ffffff; padding: 7px 10px; cursor: pointer;
+    box-shadow: 0 3px 0 rgba(0,0,0,.45);
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+  .replay-btn:hover { background: rgba(34, 118, 92, 0.95); }
+  .replay-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.45); }
+  .replay-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage" role="img" aria-label="32-bit DNA replication fork showing helicase unzipping, continuous leading strand synthesis, and discontinuous lagging strand priming and Okazaki fragments.">
+  <div class="hud" aria-live="polite">
+    <div class="pill">
+      <span class="dot" style="background:#ff9f43"></span>
+      <span>Helicase</span>
+      <span class="step-text" id="phase-label">Unzipping</span>
+    </div>
+  </div>
+  <button class="replay-btn" id="replay" type="button" aria-label="Restart DNA replication animation">&#8635; Replay</button>
+  <canvas class="fork" id="cv"></canvas>
+  <div class="legend" aria-hidden="true">
+    <span><i class="swatch" style="background:#56a8ff"></i>Template</span>
+    <span><i class="swatch" style="background:#38d996"></i>Leading (5'&rarr;3')</span>
+    <span><i class="swatch" style="background:#ffd24a"></i>RNA Primer</span>
+    <span><i class="swatch" style="background:#ff6b8b"></i>Okazaki (5'&rarr;3')</span>
+  </div>
+</div>
+
+<script>
+(function () {
+  var CONFIG = {
+    unzipSpeed: 34,          // px/sec fork advances left -> right
+    leadSpeed: 42,           // px/sec leading polymerase moves right
+    lagSpeed: 48,            // px/sec lagging polymerase moves left (back to primer/junction)
+    primerDuration: 0.55,    // seconds primase takes to lay a primer
+    fragmentLen: 96,         // target length of each Okazaki segment before next unzip cycle
+    respectReducedMotion: true
+  };
+
+  var stage = document.getElementById('stage');
+  var cv = document.getElementById('cv');
+  var replayBtn = document.getElementById('replay');
+  var phaseLabel = document.getElementById('phase-label');
+  var mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  var state = null;
+  var rafId = null;
+
+  function resetState() {
+    var rect = stage.getBoundingClientRect();
+    var W = Math.max(320, Math.round(rect.width || stage.clientWidth || 760));
+    var H = Math.max(190, Math.round(rect.height || stage.clientHeight || 220));
+    var midY = (H - 28) * 0.52;
+    var startForkX = Math.min(250, W * 0.34);
+    var maxForkX = W - 96;
+
+    // Lagging strand starts with an initial primed fragment near the fork
+    var initStart = Math.max(44, startForkX - 64);
+    state = {
+      W: W,
+      H: H,
+      midY: midY,
+      startForkX: startForkX,
+      maxForkX: maxForkX,
+      forkX: startForkX,
+      forkOpen: 58,
+      // Leading strand (top): 5' at left, elongates right toward fork
+      leadStartX: 32,
+      leadEndX: startForkX - 16,
+      // Lagging strand (bottom): array of { startX, endX, primerEndX, primaseTimer, done }
+      fragments: [
+        {
+          anchorX: startForkX - 10,
+          primerStartX: startForkX - 28,
+          primerEndX: startForkX - 10,
+          tailX: startForkX - 10,
+          minX: Math.max(36, startForkX - 96),
+          state: 'elongating'
+        }
+      ],
+      pendingPrimerAnchor: null,
+      pendingPrimerMinX: null,
+      primaseProgress: 0,
+      phase: 'unzip', // 'unzip', 'prime', 'elongate_lag', 'complete'
+      lastUnzipFragmentEnd: startForkX,
+      t: 0,
+      lastNow: 0,
+      done: false,
+      flashTimer: 0
+    };
+    phaseLabel.textContent = 'Helicase unzipping';
+  }
+
+  function drawPolypeptideBlob(g, x, y, rx, ry, colorA, colorB, border, angle, label) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(angle || 0);
+
+    var grad = g.createRadialGradient(-rx * 0.3, -ry * 0.35, 2, 0, 0, Math.max(rx, ry) * 1.15);
+    grad.addColorStop(0, colorA);
+    grad.addColorStop(0.7, colorB);
+    grad.addColorStop(1, border);
+
+    // Multi-lobed 32-bit enzyme silhouette
+    g.fillStyle = grad;
+    g.strokeStyle = border;
+    g.lineWidth = 2;
+    g.beginPath();
+    g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+
+    // Specular highlight
+    g.fillStyle = 'rgba(255,255,255,0.34)';
+    g.beginPath();
+    g.ellipse(-rx * 0.32, -ry * 0.34, rx * 0.35, ry * 0.2, -0.35, 0, Math.PI * 2);
+    g.fill();
+
+    if (label) {
+      g.fillStyle = '#ffffff';
+      g.font = '700 9.5px Inter, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(label, 0, 1);
+    }
+    g.restore();
+  }
+
+  function drawHelicase(g, x, y, t) {
+    g.save();
+    g.translate(x, y);
+    var lobes = 6;
+    for (var i = 0; i < lobes; i++) {
+      var a = (i / lobes) * Math.PI * 2 + t * 2.4;
+      var lx = Math.cos(a) * 13;
+      var ly = Math.sin(a) * 19;
+      var grad = g.createRadialGradient(lx - 3, ly - 3, 1, lx, ly, 11);
+      grad.addColorStop(0, '#ffd08a');
+      grad.addColorStop(0.65, '#f07b22');
+      grad.addColorStop(1, '#7c2d12');
+      g.fillStyle = grad;
+      g.strokeStyle = '#451a03';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.arc(lx, ly, 9.5, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+    }
+    // Central pore
+    g.fillStyle = '#17253b';
+    g.beginPath();
+    g.arc(0, 0, 6.5, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  }
+
+  function drawStrandWithRungs(g, x1, y1, x2, y2, color, glow, isPrimer, rungs) {
+    if (x2 <= x1 + 1) return;
+    g.save();
+    if (glow) {
+      g.shadowColor = glow;
+      g.shadowBlur = 10;
+    }
+    g.strokeStyle = color;
+    g.lineWidth = isPrimer ? 7.5 : 6;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(x1, y1);
+    g.lineTo(x2, y2);
+    g.stroke();
+    g.shadowBlur = 0;
+
+    if (rungs) {
+      g.strokeStyle = 'rgba(255,255,255,0.28)';
+      g.lineWidth = 2;
+      for (var x = x1 + 6; x < x2 - 3; x += 9) {
+        g.beginPath();
+        g.moveTo(x, y1 - 3);
+        g.lineTo(x, y2 + 3);
+        g.stroke();
+      }
+    }
+    g.restore();
+  }
+
+  function drawBasePairs(g, xStart, xEnd, midY, t) {
+    g.strokeStyle = 'rgba(130, 195, 255, 0.35)';
+    g.lineWidth = 2;
+    for (var x = xStart; x < xEnd; x += 11) {
+      var wave = Math.sin(x * 0.085 - t * 3) * 8;
+      g.beginPath();
+      g.moveTo(x, midY - 6 + wave);
+      g.lineTo(x, midY + 6 - wave);
+      g.stroke();
+    }
+  }
+
+  function drawPolarityTag(g, x, y, text, color) {
+    g.save();
+    g.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+    g.fillStyle = color || '#b8d4f5';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(text, x, y);
+    g.restore();
+  }
+
+  function step(dt) {
+    var s = state;
+    if (s.done) return;
+    s.t += dt;
+    if (s.flashTimer > 0) s.flashTimer = Math.max(0, s.flashTimer - dt);
+
+    // Leading strand always tries to keep up with the fork
+    var leadTarget = s.forkX - 18;
+    if (s.leadEndX < leadTarget) {
+      s.leadEndX = Math.min(leadTarget, s.leadEndX + CONFIG.leadSpeed * dt);
+    }
+
+    var activeFrag = s.fragments[s.fragments.length - 1];
+
+    if (s.phase === 'unzip') {
+      phaseLabel.textContent = "Unzipping & leading 5'→3'";
+      if (s.forkX < s.maxForkX) {
+        s.forkX = Math.min(s.maxForkX, s.forkX + CONFIG.unzipSpeed * dt);
+        // Once enough new template is exposed, pause to lay a fresh RNA primer near the fork
+        if (s.forkX - s.lastUnzipFragmentEnd >= CONFIG.fragmentLen) {
+          var prevAnchor = activeFrag ? activeFrag.anchorX : 36;
+          var newAnchor = s.forkX - 10;
+          var stopX = Math.min(newAnchor - 24, prevAnchor + 10);
+          s.phase = 'prime';
+          s.pendingPrimerAnchor = newAnchor;
+          s.pendingPrimerMinX = stopX;
+          s.primaseProgress = 0;
+          s.flashTimer = 0.8;
+          phaseLabel.textContent = 'Primase laying RNA primer';
+        }
+      } else {
+        if (activeFrag && activeFrag.tailX > activeFrag.minX + 1) {
+          s.phase = 'elongate_lag';
+          phaseLabel.textContent = "Lagging Pol III (5'→3' back)";
+        } else if (s.leadEndX >= leadTarget - 1) {
+          s.phase = 'complete';
+          s.done = true;
+          phaseLabel.textContent = 'Complete — click Replay';
+        }
+      }
+    } else if (s.phase === 'prime') {
+      phaseLabel.textContent = 'Primase laying RNA primer';
+      s.primaseProgress += dt / CONFIG.primerDuration;
+      if (s.primaseProgress >= 1) {
+        var anchor = s.pendingPrimerAnchor;
+        var primerLen = 18;
+        s.fragments.push({
+          anchorX: anchor,
+          primerStartX: anchor - primerLen,
+          primerEndX: anchor,
+          tailX: anchor - primerLen,
+          minX: s.pendingPrimerMinX,
+          state: 'elongating'
+        });
+        s.lastUnzipFragmentEnd = s.forkX;
+        s.pendingPrimerAnchor = null;
+        s.pendingPrimerMinX = null;
+        s.phase = 'elongate_lag';
+        phaseLabel.textContent = "Lagging Pol III (5'→3' back)";
+      }
+    } else if (s.phase === 'elongate_lag') {
+      phaseLabel.textContent = "Lagging Pol III (5'→3' back)";
+      if (activeFrag && activeFrag.tailX > activeFrag.minX) {
+        activeFrag.tailX = Math.max(activeFrag.minX, activeFrag.tailX - CONFIG.lagSpeed * dt);
+      } else {
+        if (s.forkX >= s.maxForkX - 1 && s.leadEndX >= leadTarget - 1) {
+          s.phase = 'complete';
+          s.done = true;
+          phaseLabel.textContent = 'Complete — click Replay';
+        } else {
+          s.phase = 'unzip';
+          phaseLabel.textContent = "Unzipping & leading 5'→3'";
+        }
+      }
+    }
+  }
+
+  function render() {
+    var s = state;
+    var dpr = window.devicePixelRatio || 1;
+    var W = s.W, H = s.H;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+      cv.width = Math.round(W * dpr);
+      cv.height = Math.round(H * dpr);
+    }
+    var g = cv.getContext('2d');
+    g.clearRect(0, 0, cv.width, cv.height);
+    g.save();
+    g.scale(dpr, dpr);
+
+    var midY = s.midY;
+    var fx = s.forkX;
+    var open = s.forkOpen;
+    var topTemplateY = midY - open;
+    var botTemplateY = midY + open;
+
+    // 1. Unduplexed double helix ahead of fork
+    var helixPts = [];
+    for (var x = fx; x <= W - 14; x += 8) {
+      var progress = Math.min(1, (x - fx) / 70);
+      var amp = open * (1 - progress);
+      var phase = (x - fx) * 0.085 - s.t * 3;
+      helixPts.push({
+        x: x,
+        top: midY - Math.max(4, amp * Math.cos(phase * 0.25) * 0.5 + amp * 0.5),
+        bot: midY + Math.max(4, amp * Math.cos(phase * 0.25) * 0.5 + amp * 0.5)
+      });
+    }
+    drawBasePairs(g, fx + 6, Math.min(W - 18, fx + 140), midY, s.t);
+
+    // Duplex top & bottom strands
+    g.strokeStyle = '#56a8ff';
+    g.lineWidth = 5.5;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(14, topTemplateY);
+    g.lineTo(fx, topTemplateY);
+    for (var i = 1; i < helixPts.length; i++) {
+      var p = helixPts[i];
+      var wy = midY - (open * 0.45) * Math.exp(-(p.x - fx) / 85) + Math.sin(p.x * 0.075 - s.t * 2.5) * 6 * Math.min(1, (p.x - fx) / 45);
+      g.lineTo(p.x, Math.max(midY - open, wy));
+    }
+    g.stroke();
+
+    g.beginPath();
+    g.moveTo(14, botTemplateY);
+    g.lineTo(fx, botTemplateY);
+    for (var j = 1; j < helixPts.length; j++) {
+      var q = helixPts[j];
+      var wy2 = midY + (open * 0.45) * Math.exp(-(q.x - fx) / 85) - Math.sin(q.x * 0.075 - s.t * 2.5) * 6 * Math.min(1, (q.x - fx) / 45);
+      g.lineTo(q.x, Math.min(midY + open, wy2));
+    }
+    g.stroke();
+
+    // 2. Leading strand (continuous green synthesis above top template)
+    var leadY = topTemplateY - 15;
+    drawStrandWithRungs(g, s.leadStartX, leadY, s.leadEndX, leadY, '#38d996', 'rgba(56,217,150,0.45)', false, true);
+    drawPolarityTag(g, s.leadStartX - 6, leadY, "5'", '#38d996');
+    drawPolarityTag(g, s.leadEndX + 14, leadY, "3'", '#38d996');
+
+    // Leading Polymerase III
+    drawPolypeptideBlob(g, s.leadEndX + 4, leadY, 22, 14, '#7cf2c0', '#1fa872', '#0b4f35', -0.08, 'Pol III');
+
+    // 3. Lagging strand Okazaki fragments (elongating 5' -> 3' BACKWARD, right-to-left)
+    var lagY = botTemplateY + 15;
+    for (var k = 0; k < s.fragments.length; k++) {
+      var frag = s.fragments[k];
+      // RNA primer portion (gold, at the 5' / right end of the fragment)
+      drawStrandWithRungs(g, frag.primerStartX, lagY, frag.primerEndX, lagY, '#ffd24a', 'rgba(255,210,74,0.45)', true, false);
+      // DNA extension portion (coral/pink, growing leftward from primerStartX to tailX)
+      if (frag.primerStartX > frag.tailX) {
+        drawStrandWithRungs(g, frag.tailX, lagY, frag.primerStartX, lagY, '#ff6b8b', 'rgba(255,107,139,0.35)', false, true);
+      }
+      // Small nick/gap marker between adjacent fragments
+      if (k > 0) {
+        var prev = s.fragments[k - 1];
+        if (frag.primerStartX - prev.tailX > 2) {
+          g.fillStyle = 'rgba(255, 210, 74, 0.35)';
+          g.fillRect(prev.tailX, lagY - 2, frag.primerStartX - prev.tailX, 4);
+        }
+      }
+      drawPolarityTag(g, frag.anchorX + 10, lagY + 14, "5'", '#ffd24a');
+    }
+
+    // Pending primer being laid down by Primase near the fork (right -> left)
+    if (s.phase === 'prime' && s.pendingPrimerAnchor !== null) {
+      var pLen = 18 * Math.min(1, s.primaseProgress);
+      var curStart = s.pendingPrimerAnchor - pLen;
+      drawStrandWithRungs(g, curStart, lagY, s.pendingPrimerAnchor, lagY, '#ffd24a', 'rgba(255,210,74,0.85)', true, false);
+      drawPolypeptideBlob(g, curStart - 6, lagY + 2, 19, 13, '#ffe885', '#d99b16', '#6b4500', -0.12, 'Primase');
+    } else if (s.fragments.length > 0) {
+      var last = s.fragments[s.fragments.length - 1];
+      if (!s.done) {
+        drawPolypeptideBlob(g, last.tailX - 6, lagY, 22, 14, '#ff9eb5', '#d93860', '#690f28', -0.08, 'Pol III');
+      }
+      drawPolarityTag(g, last.tailX - 18, lagY + 14, "3'", '#ff6b8b');
+    }
+
+    // 4. Helicase at the fork junction
+    drawHelicase(g, fx, midY, s.t);
+
+    // Subtle callout ring when a new primer cycle begins
+    if (s.flashTimer > 0 && s.pendingPrimerAnchor !== null) {
+      g.save();
+      g.strokeStyle = 'rgba(255, 210, 74, ' + (s.flashTimer * 0.9) + ')';
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.arc(s.pendingPrimerAnchor - 9, lagY, 24 + (0.8 - s.flashTimer) * 18, 0, Math.PI * 2);
+      g.stroke();
+      g.restore();
+    }
+
+    // Template polarity labels
+    drawPolarityTag(g, 20, topTemplateY - 14, "3'", '#8ec5ff');
+    drawPolarityTag(g, 20, botTemplateY + 14, "5'", '#8ec5ff');
+
+    g.restore();
+  }
+
+  function loop(now) {
+    if (!state.lastNow) state.lastNow = now;
+    var dt = Math.min(0.05, (now - state.lastNow) / 1000);
+    state.lastNow = now;
+
+    if (mq.matches && CONFIG.respectReducedMotion) {
+      // Static readable snapshot for reduced-motion users
+      state.forkX = state.startForkX + (state.maxForkX - state.startForkX) * 0.65;
+      state.leadEndX = state.forkX - 18;
+      state.fragments = [
+        { anchorX: 195, primerStartX: 177, primerEndX: 195, tailX: 86, minX: 86, state: 'done' },
+        { anchorX: 315, primerStartX: 297, primerEndX: 315, tailX: 206, minX: 206, state: 'done' },
+        { anchorX: state.forkX - 10, primerStartX: state.forkX - 28, primerEndX: state.forkX - 10, tailX: 326, minX: 326, state: 'elongating' }
+      ];
+      state.phase = 'complete';
+      state.done = true;
+      phaseLabel.textContent = 'Reduced motion view';
+      render();
+      return;
+    }
+
+    step(dt);
+    render();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function start() {
+    if (rafId) cancelAnimationFrame(rafId);
+    resetState();
+    render();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  replayBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    start();
+  });
+  stage.addEventListener('click', function () {
+    if (state && state.done) start();
+  });
+  window.addEventListener('resize', function () {
+    if (!state) return;
+    state.W = stage.clientWidth || 760;
+    state.H = stage.clientHeight || 220;
+    state.midY = (state.H - 28) * 0.52;
+    state.maxForkX = state.W - 96;
+    render();
+  });
+  if (document.readyState === 'complete') {
+    setTimeout(start, 100);
+  } else {
+    window.addEventListener('load', function () { setTimeout(start, 150); });
+  }
+})();
+</script>
+</body>
+</html>
